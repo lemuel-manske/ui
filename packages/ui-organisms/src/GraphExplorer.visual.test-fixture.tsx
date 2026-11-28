@@ -18,7 +18,7 @@ const adapter: GraphExplorerAdapter = {
 
 function VisualGraph() {
   return (
-    <div className={styles.surface}>
+    <div className={styles.surface} data-ui-theme="castellani">
       <GraphExplorer adapter={adapter} messages={messages} />
     </div>
   );

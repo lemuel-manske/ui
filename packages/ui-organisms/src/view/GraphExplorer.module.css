@@ -8,6 +8,8 @@
 }
 
 .command {
+  --ui-component-pill-padding-medium: var(--ui-space-12) var(--ui-space-24);
+
   position: relative;
   z-index: 3;
   width: min(28rem, calc(100% - var(--ui-space-48)));

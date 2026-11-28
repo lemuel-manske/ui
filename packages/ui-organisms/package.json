@@ -22,7 +22,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/organisms.js"
-    }
+    },
+    "./styles.css": "./dist/organisms.css"
   },
   "scripts": {
     "build": "vite build && tsc --emitDeclarationOnly",

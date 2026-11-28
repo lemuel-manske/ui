@@ -33,4 +33,4 @@ jobs:
         run: npm ci
 
       - shell: bash
-        run: npm run test:visual --workspaces --if-present
+        run: npm run test:visual

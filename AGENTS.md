@@ -58,6 +58,8 @@ Run commands from the repository root:
 
 Jest runs `src/**/*.test.ts` unit tests. Playwright runs `src/**/*.test.tsx` component and hook tests in Chromium. Colocate fixtures as `*.test-fixture.tsx` and stories as `*.stories.tsx`.
 
+Run visual tests with `npm run test:visual:docker` from the repository root. Only humans may run `npm run test:visual:docker:update` to approve new snapshots.
+
 Test interactions, keyboard behavior, accessible names, and representative integration scenarios. Use the shared `@lemuel-manske/config-playwright` helpers and `noAccessibilityViolations()` matcher. No numeric coverage threshold is configured. Target components with `npm run test --workspace @lemuel-manske/components`.
 
 Add plenty of playwright tests for acessibility. Tests with a single assertion and creative composabilities to ensure no violations.

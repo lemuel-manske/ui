@@ -39,7 +39,11 @@
     "prepare": "husky",
     "release": "semantic-release",
     "storybook": "npm run storybook --workspace @lemuel-manske/components",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "test:visual": "npm run test:visual --workspaces --if-present",
+    "test:visual:update": "npm run test:visual:update --workspaces --if-present",
+    "test:visual:docker": "docker run --rm --user 1000:1000 -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache -v \"$PWD\":/workspace -v ui-visual-tests-node-modules:/workspace/node_modules -w /workspace ghcr.io/lemuel-manske/ui-visual-tests:latest sh -c 'npm ci && npm run test:visual'",
+    "test:visual:docker:update": "docker run --rm --user 1000:1000 -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache -v \"$PWD\":/workspace -v ui-visual-tests-node-modules:/workspace/node_modules -w /workspace ghcr.io/lemuel-manske/ui-visual-tests:latest sh -c 'npm ci && npm run test:visual:update'"
   },
   "devDependencies": {
     "@commitlint/cli": "20.5.3",

@@ -1,25 +1,22 @@
 import { GraphExplorer } from '@lemuel-manske/organisms';
 
-import type { GraphExplorerAdapter } from '@lemuel-manske/organisms';
-
 import { messages } from './GraphExplorer.visual.messages';
+
+import { visualAdapter } from './GraphExplorer.visual.data';
 
 import styles from './GraphExplorer.visual.test-fixture.module.css';
 
-const adapter: GraphExplorerAdapter = {
-  async search() {
-    return { items: [], hasMore: false };
-  },
+interface VisualGraphProps {
+  /** Page size passed to the adapter through GraphExplorer limits. @default 8 */
+  relationshipPageSize?: number;
+}
 
-  async getRelationships() {
-    return { items: [], hasMore: false };
-  },
-};
+function VisualGraph({ relationshipPageSize }: VisualGraphProps) {
+  const limits = relationshipPageSize == null ? undefined : { relationshipPageSize };
 
-function VisualGraph() {
   return (
     <div className={styles.surface} data-ui-theme="castellani">
-      <GraphExplorer adapter={adapter} messages={messages} />
+      <GraphExplorer adapter={visualAdapter} limits={limits} messages={messages} />
     </div>
   );
 }

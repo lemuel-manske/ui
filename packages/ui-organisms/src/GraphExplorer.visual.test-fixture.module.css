@@ -1,0 +1,7 @@
+.surface {
+  box-sizing: border-box;
+  width: 1280px;
+  height: 720px;
+  background: var(--ui-color-background);
+  color: var(--ui-color-text-primary);
+}

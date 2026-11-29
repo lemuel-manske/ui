@@ -60,4 +60,5 @@ function GraphEdge(props: GraphEdgeProps) {
 }
 
 export { GraphEdge };
+
 export type { GraphEdgeProps };

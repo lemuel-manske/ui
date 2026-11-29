@@ -66,4 +66,5 @@ function GraphNode(props: GraphNodeProps) {
 }
 
 export { GraphNode };
+
 export type { GraphNodeProps };

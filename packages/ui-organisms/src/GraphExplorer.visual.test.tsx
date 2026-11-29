@@ -6,7 +6,7 @@ import { messages } from './GraphExplorer.visual.messages';
 
 import { VisualGraph } from './GraphExplorer.visual.test-fixture';
 
-test('VIS-01 explorer empty session is stable', async ({ render }) => {
+test('explorer empty session is stable', async ({ render }) => {
   const graph = await render(<VisualGraph />);
 
   await expect(graph.getByRole('combobox', { name: messages.searchLabel })).toBeVisible();
@@ -20,7 +20,7 @@ test('VIS-01 explorer empty session is stable', async ({ render }) => {
   await expect(graph).toHaveScreenshot('explorer-empty.png');
 });
 
-test('VIS-02 explorer search results are stable', async ({ render }) => {
+test('explorer search results are stable', async ({ render }) => {
   const graph = await render(<VisualGraph />);
 
   await graph.getByRole('combobox', { name: messages.searchLabel }).fill('n3wth');
@@ -32,7 +32,7 @@ test('VIS-02 explorer search results are stable', async ({ render }) => {
   await expect(graph).toHaveScreenshot('explorer-search-results.png');
 });
 
-test('VIS-03 canvas root-only graph is stable', async ({ render, page }) => {
+test('canvas root-only graph is stable', async ({ render, page }) => {
   const graph = await render(<VisualGraph variant="isolated" />);
 
   await selectRoot(graph);
@@ -46,7 +46,7 @@ test('VIS-03 canvas root-only graph is stable', async ({ render, page }) => {
   await expect(canvas).toHaveScreenshot('canvas-root-only.png');
 });
 
-test('VIS-04 canvas with one relationship is stable', async ({ render, page }) => {
+test('canvas with one relationship is stable', async ({ render, page }) => {
   const graph = await render(<VisualGraph variant="single" />);
 
   await selectRoot(graph);
@@ -60,7 +60,7 @@ test('VIS-04 canvas with one relationship is stable', async ({ render, page }) =
   await expect(canvas).toHaveScreenshot('canvas-one-edge.png');
 });
 
-test('VIS-05 canvas all-open fan-out is stable', async ({ render, page }) => {
+test('canvas all-open fan-out is stable', async ({ render, page }) => {
   const graph = await render(<VisualGraph variant="branching" />);
 
   await selectRoot(graph);
@@ -74,7 +74,7 @@ test('VIS-05 canvas all-open fan-out is stable', async ({ render, page }) => {
   await expect(canvas).toHaveScreenshot('canvas-fan-out.png');
 });
 
-test('VIS-06 canvas keyboard-focused node is stable', async ({ render, page }) => {
+test('canvas keyboard-focused node is stable', async ({ render, page }) => {
   const graph = await render(<VisualGraph variant="branching" />);
 
   await selectRoot(graph);

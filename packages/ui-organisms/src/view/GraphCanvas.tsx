@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GraphExplorerState, GraphNodeId } from '../domain';
 import { getVisibleEdges, getZoomBand } from '../domain';
@@ -35,6 +35,27 @@ function GraphCanvas(props: GraphCanvasProps) {
   const { center, zoom } = state.camera;
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const previousFocusedIdRef = useRef(state.focusedId);
+  const [surfaceSize, setSurfaceSize] = useState({ width: 0, height: 0 });
+
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current;
+
+    if (surface == null) {
+      return;
+    }
+
+    const updateSize = () => {
+      setSurfaceSize({ width: surface.clientWidth, height: surface.clientHeight });
+    };
+
+    updateSize();
+
+    const observer = new ResizeObserver(updateSize);
+
+    observer.observe(surface);
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const previous = previousFocusedIdRef.current;
@@ -73,7 +94,12 @@ function GraphCanvas(props: GraphCanvasProps) {
           transform: `scale(${zoom}) translate(${-center.x}px, ${-center.y}px)`,
         }}
       >
-        <svg className={styles.edges} aria-hidden="true" focusable="false">
+        <svg
+          className={styles.edges}
+          viewBox={`${-surfaceSize.width / 2} ${-surfaceSize.height / 2} ${surfaceSize.width} ${surfaceSize.height}`}
+          aria-hidden="true"
+          focusable="false"
+        >
           {edges.map((edge, index) => {
             const source = state.positions[edge.sourceId];
             const target = state.positions[edge.targetId];

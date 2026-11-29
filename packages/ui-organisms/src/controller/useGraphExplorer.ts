@@ -17,7 +17,7 @@ import {
   type GraphNodeId,
 } from '../domain';
 import type { GraphExplorerAdapter, GraphExplorerMessages } from '../ports';
-import { createCameraController, horizontalLayout } from '../services';
+import { createCameraController, getGraphHorizontalStep, horizontalLayout } from '../services';
 
 import type { GraphActions } from './graphActions';
 
@@ -33,6 +33,9 @@ interface UseGraphExplorerOptions {
 
   /** Overrides for bounded disclosure limits. */
   limits?: Partial<GraphLimits>;
+
+  /** Measured canvas viewport, used to space graph columns. */
+  viewportRef?: RefObject<{ width: number; height: number }>;
 
   /** Notified after every committed transition. */
   onStateChange?: (state: GraphExplorerState, change: GraphChange) => void;
@@ -81,8 +84,12 @@ function toGraphError(error: unknown, code: GraphErrorCode): GraphError {
   };
 }
 
+function getViewportSize(viewportRef: UseGraphExplorerOptions['viewportRef']) {
+  return viewportRef?.current ?? { width: 1200, height: 800 };
+}
+
 function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerResult {
-  const { adapter, messages, initialQuery = '' } = options;
+  const { adapter, messages, initialQuery = '', viewportRef } = options;
   const limits = useMemo(() => ({ ...DEFAULT_GRAPH_LIMITS, ...options.limits }), [options.limits]);
   const onStateChange = options.onStateChange;
 
@@ -230,7 +237,7 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
           existingPositions: beforeLayout.positions,
           newNodes: plan.newNodes,
           newEdges: plan.newEdges,
-          viewport: { width: 1200, height: 800 },
+          viewport: getViewportSize(viewportRef),
           reservedRects: [],
           config: beforeLayout.limits,
           seed: beforeLayout.layoutSeed + 1,
@@ -245,6 +252,10 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
             addedEdgeIds: plan.newEdges.map((edge) => edge.id),
           },
         );
+
+        if (plan.newNodes.length > 0) {
+          camera.fitNodes(Object.keys(stateRef.current.nodes));
+        }
 
         return page.items.map((item) => item.relatedNode.id);
       } catch (error) {
@@ -271,7 +282,7 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
         }
       }
     },
-    [adapter, commit],
+    [adapter, camera, commit, viewportRef],
   );
 
   const drainExpansions = useCallback(
@@ -375,6 +386,18 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
           { kind: 'root-replaced', nodeId: node.id, previousRootId },
         );
 
+        const cameraState = stateRef.current.camera;
+        const startCenter = getGraphHorizontalStep(getViewportSize(viewportRef).width) / 2;
+        const nextCamera: CameraState = {
+          center: { x: startCenter, y: cameraState.center.y },
+          zoom: cameraState.zoom,
+        };
+
+        commit(
+          { type: 'CAMERA_CHANGED', camera: nextCamera, reason: 'restore' },
+          { kind: 'camera', camera: nextCamera, reason: 'restore' },
+        );
+
         startExpansions(node.id);
       },
 
@@ -396,7 +419,7 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
 
       focusCommand: () => commandRef.current?.querySelector('input')?.focus(),
     }),
-    [abortAllRequests, camera, commit, runSearch, startExpansions],
+    [abortAllRequests, camera, commit, runSearch, startExpansions, viewportRef],
   );
 
   const handle = useMemo<GraphExplorerHandle>(

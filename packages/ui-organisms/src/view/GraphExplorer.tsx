@@ -1,4 +1,4 @@
-import { useId, useImperativeHandle } from 'react';
+import { useId, useImperativeHandle, useRef } from 'react';
 
 import type { Ref } from 'react';
 
@@ -59,12 +59,14 @@ interface GraphExplorerProps {
 
 function GraphExplorer(props: GraphExplorerProps) {
   const { adapter, graphRef, initialQuery, limits, messages, onStateChange } = props;
+  const viewportRef = useRef({ width: 1200, height: 800 });
   const { actions, announcements, commandRef, handle, state } = useGraphExplorer({
     adapter,
     initialQuery,
     limits,
     messages,
     onStateChange,
+    viewportRef,
   });
 
   useImperativeHandle(graphRef, () => handle, [handle]);
@@ -105,6 +107,7 @@ function GraphExplorer(props: GraphExplorerProps) {
         messages={messages}
         nodeIds={nodeIds}
         state={state}
+        viewportRef={viewportRef}
       />
     </div>
   );

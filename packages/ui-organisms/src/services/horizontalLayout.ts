@@ -1,6 +1,13 @@
 import type { GraphLayoutResult, Point } from '../domain';
 import type { LayoutInput } from '../ports';
 
+const GRAPH_EDGE_PADDING = 96;
+
+/** Distance between adjacent graph columns for the current viewport. */
+function getGraphHorizontalStep(viewportWidth: number) {
+  return Math.max(320, (viewportWidth - GRAPH_EDGE_PADDING * 2) / 2);
+}
+
 function isReserved(point: Point, input: LayoutInput) {
   return input.reservedRects.some((rect) => {
     const isWithinRect =
@@ -17,6 +24,7 @@ function horizontalLayout(input: LayoutInput): GraphLayoutResult {
   const revealOrigin = input.existingPositions[input.sourceId] ?? { x: 0, y: 0, pinning: 'layout' };
   const positions: GraphLayoutResult['positions'] = {};
   const count = input.newNodes.length;
+  const horizontalStep = getGraphHorizontalStep(input.viewport.width);
 
   input.newNodes.forEach((node, index) => {
     if (input.existingPositions[node.id] != null) {
@@ -25,7 +33,7 @@ function horizontalLayout(input: LayoutInput): GraphLayoutResult {
 
     const centerIndex = (count - 1) / 2;
     const verticalOffset = (index - centerIndex) * 156;
-    const horizontalOffset = 220 + (index % 2) * 18;
+    const horizontalOffset = horizontalStep + (index % 2) * 24;
     let point = {
       x: revealOrigin.x + horizontalOffset,
       y: revealOrigin.y + verticalOffset + (((input.seed + index) % 3) - 1) * 12,
@@ -46,4 +54,4 @@ function horizontalLayout(input: LayoutInput): GraphLayoutResult {
   return { positions, revealOrigin: { x: revealOrigin.x, y: revealOrigin.y } };
 }
 
-export { horizontalLayout };
+export { getGraphHorizontalStep, horizontalLayout };

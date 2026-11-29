@@ -85,6 +85,8 @@
 }
 
 .nodeContainer {
+  --graph-label-offset: calc(50% + 1.75rem + var(--ui-space-8));
+
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -156,22 +158,30 @@
 
 .nodeLabelAbove {
   position: absolute;
-  inset-block-end: calc(100% + var(--ui-space-4));
-  inset-inline: 0;
+  inset-block-end: var(--graph-label-offset);
+  inset-inline-start: 50%;
+  min-width: 10rem;
+  max-width: 10rem;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
   text-align: center;
 }
 
 .nodeLabelBelow {
   position: absolute;
-  inset-block-start: calc(100% + var(--ui-space-4));
-  inset-inline: 0;
+  inset-block-start: var(--graph-label-offset);
+  inset-inline-start: 50%;
+  min-width: 10rem;
+  max-width: 10rem;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
   text-align: center;
 }
 
 .nodeLabelLeft {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-end: calc(100% + var(--ui-space-12));
+  inset-inline-end: var(--graph-label-offset);
   min-width: 10rem;
   transform: translateY(-50%);
   text-align: end;
@@ -181,7 +191,7 @@
 .nodeLabelRight {
   position: absolute;
   inset-block-start: 50%;
-  inset-inline-start: calc(100% + var(--ui-space-12));
+  inset-inline-start: var(--graph-label-offset);
   min-width: 10rem;
   transform: translateY(-50%);
   text-align: start;
@@ -220,29 +230,41 @@
 
 .titleAbove,
 .subtitleAbove {
-  inset-block-end: calc(100% + var(--ui-space-4));
-  inset-inline: 0;
+  inset-block-end: var(--graph-label-offset);
+  inset-inline-start: 50%;
+  min-width: 10rem;
+  max-width: 10rem;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
+  white-space: normal;
   text-align: center;
 }
 
 .titleBelow,
 .subtitleBelow {
-  inset-block-start: calc(100% + var(--ui-space-4));
-  inset-inline: 0;
+  inset-block-start: var(--graph-label-offset);
+  inset-inline-start: 50%;
+  min-width: 10rem;
+  max-width: 10rem;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
+  white-space: normal;
   text-align: center;
 }
 
 .titleLeft,
 .subtitleLeft {
   inset-block-start: 50%;
-  inset-inline-end: calc(100% + var(--ui-space-12));
+  inset-inline-end: var(--graph-label-offset);
+  transform: translateY(-50%);
   text-align: end;
 }
 
 .titleRight,
 .subtitleRight {
   inset-block-start: 50%;
-  inset-inline-start: calc(100% + var(--ui-space-12));
+  inset-inline-start: var(--graph-label-offset);
+  transform: translateY(-50%);
   text-align: start;
 }
 

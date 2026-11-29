@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import type { RefObject } from 'react';
+
 import type { GraphExplorerState, GraphNodeId } from '../domain';
 import { getNodeDegrees, getVisibleEdges, getZoomBand } from '../domain';
 import type { GraphActions } from '../controller';
@@ -9,6 +11,26 @@ import { GraphEdge } from './GraphEdge';
 import { GraphNode } from './GraphNode';
 import { getGraphEdgeAccent, getGraphNodeLabelLayout } from './options';
 import styles from './GraphExplorer.module.css';
+
+function getRightmostNodeId(
+  nodeIds: GraphNodeId[],
+  positions: GraphExplorerState['positions'],
+): GraphNodeId | null {
+  return nodeIds.reduce<GraphNodeId | null>((rightmost, nodeId) => {
+    if (rightmost == null) {
+      return nodeId;
+    }
+
+    const candidate = positions[nodeId];
+    const current = positions[rightmost];
+
+    if (candidate == null || current == null) {
+      return rightmost;
+    }
+
+    return candidate.x > current.x ? nodeId : rightmost;
+  }, null);
+}
 
 interface GraphCanvasProps {
   /** Current graph state. */
@@ -25,14 +47,18 @@ interface GraphCanvasProps {
 
   /** Bound graph commands. */
   actions: GraphActions;
+
+  /** Shared measured viewport used to space graph columns. */
+  viewportRef: RefObject<{ width: number; height: number }>;
 }
 
 function GraphCanvas(props: GraphCanvasProps) {
-  const { actions, hintId, messages, nodeIds, state } = props;
+  const { actions, hintId, messages, nodeIds, state, viewportRef } = props;
   const edges = getVisibleEdges(state);
   const degrees = getNodeDegrees(state);
   const zoomBand = getZoomBand(state);
   const defaultTabStop = nodeIds[0] ?? null;
+  const rightmostId = getRightmostNodeId(nodeIds, state.positions);
   const { center, zoom } = state.camera;
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const previousFocusedIdRef = useRef(state.focusedId);
@@ -46,7 +72,10 @@ function GraphCanvas(props: GraphCanvasProps) {
     }
 
     const updateSize = () => {
-      setSurfaceSize({ width: surface.clientWidth, height: surface.clientHeight });
+      const size = { width: surface.clientWidth, height: surface.clientHeight };
+
+      viewportRef.current = size;
+      setSurfaceSize(size);
     };
 
     updateSize();
@@ -56,7 +85,7 @@ function GraphCanvas(props: GraphCanvasProps) {
     observer.observe(surface);
 
     return () => observer.disconnect();
-  }, []);
+  }, [viewportRef]);
 
   useEffect(() => {
     const previous = previousFocusedIdRef.current;
@@ -131,7 +160,11 @@ function GraphCanvas(props: GraphCanvasProps) {
 
           const position = state.positions[nodeId] ?? { x: 0, y: 0, pinning: 'layout' };
           const degree = degrees[nodeId] ?? { outgoing: 0, incoming: 0 };
-          const labelLayout = getGraphNodeLabelLayout(degree.outgoing, degree.incoming);
+          const labelLayout = getGraphNodeLabelLayout(
+            degree.outgoing,
+            degree.incoming,
+            nodeId === rightmostId,
+          );
           const isTabStop =
             state.focusedId === nodeId || (state.focusedId == null && nodeId === defaultTabStop);
 

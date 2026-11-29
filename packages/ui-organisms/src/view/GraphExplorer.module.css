@@ -149,12 +149,47 @@
 }
 
 .nodeLabel {
+  display: grid;
+  gap: var(--ui-space-4);
+  pointer-events: none;
+}
+
+.nodeLabelAbove {
   position: absolute;
   inset-block-end: calc(100% + var(--ui-space-4));
   inset-inline: 0;
-  display: grid;
-  gap: var(--ui-space-4);
   text-align: center;
+}
+
+.nodeLabelBelow {
+  position: absolute;
+  inset-block-start: calc(100% + var(--ui-space-4));
+  inset-inline: 0;
+  text-align: center;
+}
+
+.nodeLabelLeft {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: calc(100% + var(--ui-space-12));
+  min-width: 10rem;
+  transform: translateY(-50%);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.nodeLabelRight {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(100% + var(--ui-space-12));
+  min-width: 10rem;
+  transform: translateY(-50%);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.nodeLabelSplit {
+  display: contents;
 }
 
 .nodeTitle {
@@ -164,11 +199,51 @@
   letter-spacing: var(--ui-tracking-heading);
 }
 
-.nodeType {
+.nodeSubtitle {
   color: var(--ui-color-text-secondary);
   font-family: var(--ui-font-mono);
   font-size: var(--ui-text-small);
   letter-spacing: var(--ui-tracking-body);
+}
+
+.titleAbove,
+.titleBelow,
+.titleLeft,
+.titleRight,
+.subtitleAbove,
+.subtitleBelow,
+.subtitleLeft,
+.subtitleRight {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.titleAbove,
+.subtitleAbove {
+  inset-block-end: calc(100% + var(--ui-space-4));
+  inset-inline: 0;
+  text-align: center;
+}
+
+.titleBelow,
+.subtitleBelow {
+  inset-block-start: calc(100% + var(--ui-space-4));
+  inset-inline: 0;
+  text-align: center;
+}
+
+.titleLeft,
+.subtitleLeft {
+  inset-block-start: 50%;
+  inset-inline-end: calc(100% + var(--ui-space-12));
+  text-align: end;
+}
+
+.titleRight,
+.subtitleRight {
+  inset-block-start: 50%;
+  inset-inline-start: calc(100% + var(--ui-space-12));
+  text-align: start;
 }
 
 .visuallyHidden {

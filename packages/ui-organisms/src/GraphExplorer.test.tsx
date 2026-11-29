@@ -38,6 +38,16 @@ test('arrow keys move focus between graph nodes', async ({ render, page }) => {
   await expect(canvas.getByRole('button', { name: 'n3wth.com/about page' })).toBeFocused();
 });
 
+test('contiguous line has no accessibility violations', async ({ page, render }) => {
+  const graph = await render(<VisualGraph variant="chain" />);
+
+  await selectRoot(graph);
+
+  await expect(canvasOf(graph).getByRole('button', { name: / (domain|page)$/ })).toHaveCount(3);
+
+  await expect(page).noAccessibilityViolations();
+});
+
 test('empty session has no accessibility violations', async ({ page, render }) => {
   await render(<VisualGraph />);
 

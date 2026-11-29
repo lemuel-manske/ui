@@ -57,6 +57,37 @@ function getNodeOrder(state: GraphExplorerState): GraphNodeId[] {
   return ordered;
 }
 
+interface NodeDegree {
+  /** Relationships originating at the node. */
+  outgoing: number;
+
+  /** Relationships terminating at the node. */
+  incoming: number;
+}
+
+function getNodeDegrees(state: GraphExplorerState): Record<GraphNodeId, NodeDegree> {
+  const degrees: Record<GraphNodeId, NodeDegree> = {};
+
+  for (const nodeId of Object.keys(state.nodes)) {
+    degrees[nodeId] = { outgoing: 0, incoming: 0 };
+  }
+
+  for (const entry of Object.values(state.edges)) {
+    const source = degrees[entry.edge.sourceId];
+    const target = degrees[entry.edge.targetId];
+
+    if (source != null) {
+      source.outgoing += 1;
+    }
+
+    if (target != null) {
+      target.incoming += 1;
+    }
+  }
+
+  return degrees;
+}
+
 function getVisibleEdges(state: GraphExplorerState): GraphEdge[] {
   return Object.values(state.edges).flatMap((entry) => {
     const source = state.nodes[entry.edge.sourceId];
@@ -66,4 +97,5 @@ function getVisibleEdges(state: GraphExplorerState): GraphEdge[] {
   });
 }
 
-export { getNodeOrder, getVisibleEdges, getZoomBand };
+export { getNodeDegrees, getNodeOrder, getVisibleEdges, getZoomBand };
+export type { NodeDegree };

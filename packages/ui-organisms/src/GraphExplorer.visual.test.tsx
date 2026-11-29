@@ -94,6 +94,20 @@ test('canvas keyboard-focused node is stable', async ({ render, page }) => {
   await expect(canvas).toHaveScreenshot('canvas-keyboard-focus.png');
 });
 
+test('canvas contiguous node line is stable', async ({ render, page }) => {
+  const graph = await render(<VisualGraph variant="chain" />);
+
+  await selectRoot(graph);
+
+  const canvas = canvasOf(graph);
+
+  await expectNodeCount(canvas, 3);
+
+  await parkPointer(page);
+
+  await expect(canvas).toHaveScreenshot('canvas-contiguous-line.png');
+});
+
 function canvasOf(graph: Locator) {
   return graph.getByRole('region', { name: messages.graphLabel });
 }

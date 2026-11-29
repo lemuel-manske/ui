@@ -2,13 +2,13 @@ import { GraphExplorer } from '@lemuel-manske/organisms';
 
 import { messages } from './GraphExplorer.visual.messages';
 
-import { createVisualAdapter } from './GraphExplorer.visual.data';
+import { createVisualAdapter, type VisualVariant } from './GraphExplorer.visual.data';
 
 import styles from './GraphExplorer.visual.test-fixture.module.css';
 
 interface VisualGraphProps {
   /** Relationship fixture used by the adapter. @default 'branching' */
-  variant?: 'isolated' | 'single' | 'branching';
+  variant?: VisualVariant;
 }
 
 function VisualGraph({ variant = 'branching' }: VisualGraphProps) {

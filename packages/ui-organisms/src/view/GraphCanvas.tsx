@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GraphExplorerState, GraphNodeId } from '../domain';
-import { getVisibleEdges, getZoomBand } from '../domain';
+import { getNodeDegrees, getVisibleEdges, getZoomBand } from '../domain';
 import type { GraphActions } from '../controller';
 import type { GraphExplorerMessages } from '../ports';
 
 import { GraphEdge } from './GraphEdge';
 import { GraphNode } from './GraphNode';
-import { getGraphEdgeAccent } from './options';
+import { getGraphEdgeAccent, getGraphNodeLabelLayout } from './options';
 import styles from './GraphExplorer.module.css';
 
 interface GraphCanvasProps {
@@ -30,6 +30,7 @@ interface GraphCanvasProps {
 function GraphCanvas(props: GraphCanvasProps) {
   const { actions, hintId, messages, nodeIds, state } = props;
   const edges = getVisibleEdges(state);
+  const degrees = getNodeDegrees(state);
   const zoomBand = getZoomBand(state);
   const defaultTabStop = nodeIds[0] ?? null;
   const { center, zoom } = state.camera;
@@ -129,6 +130,8 @@ function GraphCanvas(props: GraphCanvasProps) {
           }
 
           const position = state.positions[nodeId] ?? { x: 0, y: 0, pinning: 'layout' };
+          const degree = degrees[nodeId] ?? { outgoing: 0, incoming: 0 };
+          const labelLayout = getGraphNodeLabelLayout(degree.outgoing, degree.incoming);
           const isTabStop =
             state.focusedId === nodeId || (state.focusedId == null && nodeId === defaultTabStop);
 
@@ -141,6 +144,7 @@ function GraphCanvas(props: GraphCanvasProps) {
               isTabStop={isTabStop}
               nodeIds={nodeIds}
               rootId={state.rootId}
+              labelLayout={labelLayout}
               actions={actions}
             />
           );

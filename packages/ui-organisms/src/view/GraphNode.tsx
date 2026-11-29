@@ -4,6 +4,7 @@ import type { GraphNode as GraphNodeEntity, GraphNodeId, NodePosition } from '..
 import { handleGraphKeyDown, type GraphActions } from '../controller';
 
 import { getNodeAccessibleName } from './a11y';
+import type { GraphNodeLabelLayout, GraphNodeLabelPlacement } from './options';
 import styles from './GraphExplorer.module.css';
 
 interface GraphNodeProps {
@@ -25,12 +26,91 @@ interface GraphNodeProps {
   /** Stable reading order supplied to the keyboard policy. */
   nodeIds: GraphNodeId[];
 
+  /** Placement and arrangement of the visible title and subtitle. */
+  labelLayout: GraphNodeLabelLayout;
+
   /** Bound graph commands. */
   actions: GraphActions;
 }
 
+function getOppositePlacement(placement: GraphNodeLabelPlacement): GraphNodeLabelPlacement {
+  switch (placement) {
+    case 'above':
+      return 'below';
+
+    case 'below':
+      return 'above';
+
+    case 'left':
+      return 'right';
+
+    default:
+      return 'left';
+  }
+}
+
+function getStackedLabelClass(placement: GraphNodeLabelPlacement): string {
+  switch (placement) {
+    case 'above':
+      return styles.nodeLabelAbove;
+
+    case 'below':
+      return styles.nodeLabelBelow;
+
+    case 'left':
+      return styles.nodeLabelLeft;
+
+    default:
+      return styles.nodeLabelRight;
+  }
+}
+
+function getTitlePlacementClass(placement: GraphNodeLabelPlacement): string {
+  switch (placement) {
+    case 'above':
+      return styles.titleAbove;
+
+    case 'below':
+      return styles.titleBelow;
+
+    case 'left':
+      return styles.titleLeft;
+
+    default:
+      return styles.titleRight;
+  }
+}
+
+function getSubtitlePlacementClass(placement: GraphNodeLabelPlacement): string {
+  switch (placement) {
+    case 'above':
+      return styles.subtitleAbove;
+
+    case 'below':
+      return styles.subtitleBelow;
+
+    case 'left':
+      return styles.subtitleLeft;
+
+    default:
+      return styles.subtitleRight;
+  }
+}
+
 function GraphNode(props: GraphNodeProps) {
-  const { actions, focusedId, isTabStop, node, nodeIds, position, rootId } = props;
+  const { actions, focusedId, isTabStop, labelLayout, node, nodeIds, position, rootId } = props;
+  const isStacked = labelLayout.arrangement === 'stacked';
+  const labelClassName = isStacked
+    ? `${styles.nodeLabel} ${getStackedLabelClass(labelLayout.placement)}`
+    : `${styles.nodeLabel} ${styles.nodeLabelSplit}`;
+  const titleClassName = isStacked
+    ? styles.nodeTitle
+    : `${styles.nodeTitle} ${getTitlePlacementClass(labelLayout.placement)}`;
+  const subtitleClassName = isStacked
+    ? styles.nodeSubtitle
+    : `${styles.nodeSubtitle} ${getSubtitlePlacementClass(
+        getOppositePlacement(labelLayout.placement),
+      )}`;
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     handleGraphKeyDown(event, actions, { focusedId, nodeIds, rootId });
@@ -57,14 +137,13 @@ function GraphNode(props: GraphNodeProps) {
         </span>
       </button>
 
-      <span className={styles.nodeLabel}>
-        <span className={styles.nodeTitle}>{node.title}</span>
-        <span className={styles.nodeType}>{node.type}</span>
+      <span className={labelClassName}>
+        <span className={titleClassName}>{node.title}</span>
+        <span className={subtitleClassName}>{node.type}</span>
       </span>
     </div>
   );
 }
 
 export { GraphNode };
-
 export type { GraphNodeProps };

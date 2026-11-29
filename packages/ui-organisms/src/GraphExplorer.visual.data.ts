@@ -6,6 +6,8 @@ import type {
   GraphSearchPage,
 } from '@lemuel-manske/organisms';
 
+type VisualVariant = 'isolated' | 'single' | 'branching' | 'chain';
+
 const domainNode: GraphNode = {
   id: 'n3wth.com',
   title: 'n3wth.com',
@@ -79,7 +81,14 @@ const aboutRelationships: Record<string, GraphRelationship[]> = {
   branching: [relationship('edge-about-projects', aboutNode.id, projectsNode.id, projectsNode)],
 };
 
-function createVisualAdapter(variant: 'isolated' | 'single' | 'branching'): GraphExplorerAdapter {
+const chainRelationships: Record<string, GraphRelationship[]> = {
+  [domainNode.id]: [relationship('edge-chain-about', domainNode.id, aboutNode.id, aboutNode)],
+  [aboutNode.id]: [
+    relationship('edge-chain-projects', aboutNode.id, projectsNode.id, projectsNode),
+  ],
+};
+
+function createVisualAdapter(variant: VisualVariant): GraphExplorerAdapter {
   return {
     async search(query, options): Promise<GraphSearchPage> {
       const normalized = query.trim().toLowerCase();
@@ -101,11 +110,13 @@ function createVisualAdapter(variant: 'isolated' | 'single' | 'branching'): Grap
 
     async getRelationships(nodeId, options): Promise<GraphRelationshipPage> {
       const items =
-        nodeId === domainNode.id
-          ? (rootRelationships[variant] ?? [])
-          : nodeId === aboutNode.id
-            ? (aboutRelationships[variant] ?? [])
-            : [];
+        variant === 'chain'
+          ? (chainRelationships[nodeId] ?? [])
+          : nodeId === domainNode.id
+            ? (rootRelationships[variant] ?? [])
+            : nodeId === aboutNode.id
+              ? (aboutRelationships[variant] ?? [])
+              : [];
 
       return { items: items.slice(0, options.limit), hasMore: false };
     },
@@ -113,3 +124,4 @@ function createVisualAdapter(variant: 'isolated' | 'single' | 'branching'): Grap
 }
 
 export { createVisualAdapter };
+export type { VisualVariant };

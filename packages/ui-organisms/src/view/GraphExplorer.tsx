@@ -1,30 +1,17 @@
-import { useId, useImperativeHandle, useRef, useEffect } from 'react';
+import { useId, useImperativeHandle } from 'react';
 
-import type { ReactElement, Ref } from 'react';
+import type { Ref } from 'react';
 
-import type { DetailRequest, GraphSessionSnapshot } from '../domain';
 import { getNodeOrder } from '../domain';
 import { useGraphExplorer } from '../controller';
 import type { GraphExplorerHandle } from '../controller';
-import type { GraphChange, GraphExplorerState, GraphLimits, GraphMotionConfig } from '../domain';
+import type { GraphChange, GraphExplorerState, GraphLimits } from '../domain';
 import type { GraphExplorerAdapter, GraphExplorerMessages, GraphResultItem } from '../ports';
 
 import { GraphCanvas } from './GraphCanvas';
-import { GraphDetail } from './GraphDetail';
-import { NodePreview } from './NodePreview';
-import { RelatedItemsList } from './RelatedItemsList';
 import { toExplorerItem, toExplorerMessages } from './explorer/GraphCommandAdapter';
-import { Button, Explorer } from './primitives';
+import { Explorer } from './primitives';
 import styles from './GraphExplorer.module.css';
-
-type DetailNavigation =
-  | { mode: 'route'; onOpen: (request: DetailRequest) => void }
-  | {
-      mode: 'inline';
-
-      render: (request: DetailRequest, actions: { close: () => void }) => ReactElement;
-    }
-  | { mode: 'disabled' };
 
 interface GraphExplorerProps {
   /**
@@ -49,32 +36,11 @@ interface GraphExplorerProps {
   initialQuery?: string;
 
   /**
-   * Restored session from a detail round trip.
-   * @remarks Type `GraphSessionSnapshot`. Invalid snapshots are ignored.
-   * @default undefined
-   */
-  initialState?: GraphSessionSnapshot;
-
-  /**
-   * How full detail is presented.
-   * @remarks Type `DetailNavigation`.
-   * @default { mode: 'disabled' }
-   */
-  detail?: DetailNavigation;
-
-  /**
    * Overrides for bounded disclosure limits.
    * @remarks Type `Partial<GraphLimits>`.
    * @default DEFAULT_GRAPH_LIMITS
    */
   limits?: Partial<GraphLimits>;
-
-  /**
-   * Overrides for motion duration and easing.
-   * @remarks Type `Partial<GraphMotionConfig>`.
-   * @default DEFAULT_GRAPH_MOTION
-   */
-  motion?: Partial<GraphMotionConfig>;
 
   /**
    * Notified after every committed state transition.
@@ -92,47 +58,20 @@ interface GraphExplorerProps {
 }
 
 function GraphExplorer(props: GraphExplorerProps) {
-  const {
-    adapter,
-    detail = { mode: 'disabled' },
-    graphRef,
-    initialQuery,
-    initialState,
-    limits,
-    messages,
-    motion,
-    onStateChange,
-  } = props;
+  const { adapter, graphRef, initialQuery, limits, messages, onStateChange } = props;
   const { actions, announcements, commandRef, handle, state } = useGraphExplorer({
     adapter,
     initialQuery,
-    initialState,
     limits,
     messages,
-    motion,
     onStateChange,
   });
 
   useImperativeHandle(graphRef, () => handle, [handle]);
 
   const hintId = useId();
-  const detailRef = useRef(detail);
-
-  detailRef.current = detail;
-
   const nodeIds = getNodeOrder(state);
   const results = state.search.items.map(toExplorerItem);
-
-  useEffect(() => {
-    const request = state.detail;
-    const navigation = detailRef.current;
-
-    if (request != null && navigation.mode === 'route') {
-      navigation.onOpen(request);
-    }
-  }, [state.detail]);
-
-  const detailEnabled = detail.mode !== 'disabled';
 
   return (
     <div className={styles.explorer} data-atlas-explorer>
@@ -152,26 +91,6 @@ function GraphExplorer(props: GraphExplorerProps) {
         />
       </div>
 
-      {state.rootId != null && (
-        <div className={styles.toolbar} data-atlas-toolbar>
-          <Button
-            variant="secondary"
-            aria-pressed={state.view === 'list'}
-            onClick={() => actions.setView(state.view === 'canvas' ? 'list' : 'canvas')}
-          >
-            {state.view === 'canvas' ? messages.listViewLabel : messages.canvasViewLabel}
-          </Button>
-
-          <Button variant="secondary" onClick={actions.back}>
-            {messages.backActionLabel}
-          </Button>
-
-          <Button variant="secondary" onClick={actions.reset}>
-            {messages.resetActionLabel}
-          </Button>
-        </div>
-      )}
-
       <div className={styles.live} role="status">
         {announcements.polite}
       </div>
@@ -180,51 +99,16 @@ function GraphExplorer(props: GraphExplorerProps) {
         {announcements.assertive}
       </div>
 
-      {state.view === 'canvas' ? (
-        <GraphCanvas
-          actions={actions}
-          hintId={hintId}
-          messages={messages}
-          nodeIds={nodeIds}
-          state={state}
-        />
-      ) : (
-        <RelatedItemsList
-          actions={actions}
-          detailEnabled={detailEnabled}
-          messages={messages}
-          nodeIds={nodeIds}
-          state={state}
-        />
-      )}
-
-      {state.view === 'canvas' &&
-        state.inspectedId != null &&
-        (() => {
-          const node = state.nodes[state.inspectedId];
-
-          return node == null ? null : (
-            <NodePreview
-              actions={actions}
-              detailEnabled={detailEnabled}
-              expansion={state.expansions[node.node.id]}
-              messages={messages}
-              node={node.node}
-            />
-          );
-        })()}
-
-      {state.detail != null && detail.mode === 'inline' && (
-        <GraphDetail
-          actions={actions}
-          messages={messages}
-          render={detail.render}
-          request={state.detail}
-        />
-      )}
+      <GraphCanvas
+        actions={actions}
+        hintId={hintId}
+        messages={messages}
+        nodeIds={nodeIds}
+        state={state}
+      />
     </div>
   );
 }
 
 export { GraphExplorer };
-export type { DetailNavigation, GraphExplorerProps };
+export type { GraphExplorerProps };

@@ -6,23 +6,15 @@ import {
   DEFAULT_GRAPH_LIMITS,
   createEmptyState,
   createExpansionPlan,
-  createSnapshot,
-  getCollapsibleNodeIds,
   graphReducer,
-  isValidSnapshot,
-  stateFromSnapshot,
   type CameraState,
-  type GraphCameraSetReason,
+  type GraphCameraReason,
   type GraphChange,
-  type GraphDetailTrigger,
   type GraphErrorCode,
   type GraphError,
   type GraphExplorerState,
   type GraphLimits,
-  type GraphMotionConfig,
   type GraphNodeId,
-  type GraphSessionSnapshot,
-  type GraphView,
 } from '../domain';
 import type { GraphExplorerAdapter, GraphExplorerMessages } from '../ports';
 import { createCameraController, horizontalLayout } from '../services';
@@ -39,14 +31,8 @@ interface UseGraphExplorerOptions {
   /** Query used on first mount. */
   initialQuery?: string;
 
-  /** Restored session from a detail round trip. */
-  initialState?: GraphSessionSnapshot;
-
   /** Overrides for bounded disclosure limits. */
   limits?: Partial<GraphLimits>;
-
-  /** Overrides for motion timing. */
-  motion?: Partial<GraphMotionConfig>;
 
   /** Notified after every committed transition. */
   onStateChange?: (state: GraphExplorerState, change: GraphChange) => void;
@@ -56,47 +42,14 @@ interface GraphExplorerHandle {
   /** Read the latest committed state. */
   getState(): GraphExplorerState;
 
-  /** Read the serializable session snapshot. */
-  getSnapshot(): GraphSessionSnapshot;
-
   /** Move focus to the command input. */
   focusCommand(): void;
 
   /** Move focus to a visible node. */
   focusNode(nodeId: GraphNodeId): void;
 
-  /** Inspect a node without changing topology. */
-  inspectNode(nodeId: GraphNodeId): void;
-
-  /** Close the preview while keeping selection and focus. */
-  dismissPreview(): void;
-
-  /** Load the first relationship page. */
-  expandNode(nodeId: GraphNodeId): void;
-
-  /** Load the next relationship page. */
-  showMore(nodeId: GraphNodeId): void;
-
-  /** Collapse one expansion. */
-  collapseNode(nodeId: GraphNodeId): void;
-
   /** Commit a camera transform. */
-  setCamera(camera: CameraState, reason: GraphCameraSetReason): void;
-
-  /** Switch presentation surface. */
-  setView(view: GraphView): void;
-
-  /** Request a richer detail surface. */
-  openDetail(nodeId: GraphNodeId): void;
-
-  /** Restore the previous navigation step. */
-  back(): void;
-
-  /** Return to the empty session. */
-  reset(): void;
-
-  /** Restore a validated serialized session. */
-  restore(snapshot: GraphSessionSnapshot): void;
+  setCamera(camera: CameraState, reason: GraphCameraReason): void;
 }
 
 interface UseGraphExplorerResult {
@@ -129,26 +82,21 @@ function toGraphError(error: unknown, code: GraphErrorCode): GraphError {
 }
 
 function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerResult {
-  const { adapter, messages, initialQuery = '', initialState } = options;
+  const { adapter, messages, initialQuery = '' } = options;
   const limits = useMemo(() => ({ ...DEFAULT_GRAPH_LIMITS, ...options.limits }), [options.limits]);
   const onStateChange = options.onStateChange;
 
-  const createInitialState = () => {
-    if (initialState != null && isValidSnapshot(initialState)) {
-      return stateFromSnapshot(initialState, limits);
-    }
-
-    return { ...createEmptyState(limits), query: initialQuery };
-  };
-
-  const [state, setState] = useState(createInitialState);
+  const [state, setState] = useState(() => createEmptyState(limits));
   const stateRef = useRef(state);
 
   const commandRef = useRef<HTMLDivElement | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
-  const expansionAbortRef = useRef(new Map<GraphNodeId, AbortController>());
+  const expansionAbortRef = useRef<AbortController | null>(null);
   const searchRequestRef = useRef(0);
   const expansionRequestRef = useRef(0);
+  const sessionRef = useRef(0);
+  const pendingRef = useRef<GraphNodeId[]>([]);
+  const visitedRef = useRef(new Set<GraphNodeId>());
   const messagesRef = useRef(messages);
   const onStateChangeRef = useRef(onStateChange);
 
@@ -220,35 +168,43 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
     [adapter, commit],
   );
 
-  const requestRelationships = useCallback(
-    async (nodeId: GraphNodeId, continuation: boolean) => {
+  const abortAllRequests = useCallback(() => {
+    searchAbortRef.current?.abort();
+    searchRequestRef.current += 1;
+    expansionAbortRef.current?.abort();
+    expansionAbortRef.current = null;
+    expansionRequestRef.current += 1;
+    sessionRef.current += 1;
+    pendingRef.current = [];
+    visitedRef.current = new Set();
+  }, []);
+
+  const loadPage = useCallback(
+    async (nodeId: GraphNodeId, continuation: boolean): Promise<GraphNodeId[] | null> => {
       const current = stateRef.current;
       const expansion = current.expansions[nodeId];
 
-      if (current.nodes[nodeId] == null || expansion?.status === 'loading') {
-        return;
+      if (current.nodes[nodeId] == null) {
+        return null;
       }
 
       if (!continuation && expansion?.status === 'expanded' && !expansion.hasMore) {
-        return;
+        return null;
       }
 
       if (continuation && (!expansion?.hasMore || expansion.cursor == null)) {
-        return;
+        return null;
       }
 
       if ((expansion?.loadedCount ?? 0) >= current.limits.maxExpandedNeighbors) {
-        return;
+        return null;
       }
-
-      const previous = expansionAbortRef.current.get(nodeId);
-
-      previous?.abort();
 
       const controller = new AbortController();
       const requestId = ++expansionRequestRef.current;
+      const generation = sessionRef.current;
 
-      expansionAbortRef.current.set(nodeId, controller);
+      expansionAbortRef.current = controller;
       commit({ type: 'EXPANSION_STARTED', nodeId, requestId });
 
       try {
@@ -258,8 +214,13 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
           cursor: continuation ? expansion?.cursor : undefined,
         });
 
-        if (controller.signal.aborted || requestId !== expansionRequestRef.current) {
-          return;
+        const isStale =
+          controller.signal.aborted ||
+          requestId !== expansionRequestRef.current ||
+          generation !== sessionRef.current;
+
+        if (isStale) {
+          return null;
         }
 
         const beforeLayout = stateRef.current;
@@ -278,19 +239,22 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
         commit(
           { type: 'EXPANSION_SUCCEEDED', nodeId, requestId, page, layout },
           {
-            kind: continuation ? 'show-more' : 'expand',
+            kind: 'expand',
             nodeId,
             addedNodeIds: plan.newNodes.map((node) => node.id),
             addedEdgeIds: plan.newEdges.map((edge) => edge.id),
           },
         );
+
+        return page.items.map((item) => item.relatedNode.id);
       } catch (error) {
-        if (
+        const isStale =
           controller.signal.aborted ||
           requestId !== expansionRequestRef.current ||
-          isAbortError(error)
-        ) {
-          return;
+          generation !== sessionRef.current;
+
+        if (isStale || isAbortError(error)) {
+          return null;
         }
 
         const graphError = toGraphError(error, 'RELATIONSHIPS_FAILED');
@@ -299,22 +263,87 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
           { type: 'EXPANSION_FAILED', nodeId, requestId, error: graphError },
           { kind: 'expand-failed', nodeId, error: graphError },
         );
+
+        return null;
+      } finally {
+        if (expansionAbortRef.current === controller) {
+          expansionAbortRef.current = null;
+        }
       }
     },
     [adapter, commit],
   );
 
-  const abortAllRequests = useCallback(() => {
-    searchAbortRef.current?.abort();
-    searchRequestRef.current += 1;
+  const drainExpansions = useCallback(
+    async (generation: number) => {
+      while (generation === sessionRef.current) {
+        const nodeId = pendingRef.current.shift();
 
-    for (const controller of expansionAbortRef.current.values()) {
-      controller.abort();
-    }
+        if (nodeId == null) {
+          return;
+        }
 
-    expansionAbortRef.current.clear();
-    expansionRequestRef.current += 1;
-  }, []);
+        if (visitedRef.current.has(nodeId)) {
+          continue;
+        }
+
+        visitedRef.current.add(nodeId);
+
+        const relatedIds = await loadPage(nodeId, false);
+
+        if (generation !== sessionRef.current) {
+          return;
+        }
+
+        if (relatedIds == null) {
+          continue;
+        }
+
+        pendingRef.current.push(...relatedIds);
+
+        let pageCount = 0;
+
+        while (pageCount < 32 && generation === sessionRef.current) {
+          const expansion = stateRef.current.expansions[nodeId];
+          const hasContinuation =
+            expansion?.status === 'expanded' && expansion.hasMore && expansion.cursor != null;
+
+          if (!hasContinuation) {
+            break;
+          }
+
+          pageCount += 1;
+
+          const moreIds = await loadPage(nodeId, true);
+
+          if (generation !== sessionRef.current) {
+            return;
+          }
+
+          if (moreIds == null) {
+            break;
+          }
+
+          pendingRef.current.push(...moreIds);
+        }
+      }
+    },
+    [loadPage],
+  );
+
+  const startExpansions = useCallback(
+    (nodeId: GraphNodeId) => {
+      abortAllRequests();
+
+      const generation = sessionRef.current;
+
+      pendingRef.current = [nodeId];
+      visitedRef.current = new Set();
+
+      void drainExpansions(generation);
+    },
+    [abortAllRequests, drainExpansions],
+  );
 
   const actions = useMemo<GraphActions>(
     () => ({
@@ -337,39 +366,19 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
           return;
         }
 
+        const previousRootId = stateRef.current.rootId;
+
         abortAllRequests();
 
         commit(
           { type: 'ROOT_SELECTED', node },
-          { kind: 'root-replaced', nodeId: node.id, previousRootId: stateRef.current.rootId },
+          { kind: 'root-replaced', nodeId: node.id, previousRootId },
         );
+
+        startExpansions(node.id);
       },
 
       focusNode: (nodeId) => commit({ type: 'NODE_FOCUSED', nodeId }, { kind: 'focus', nodeId }),
-
-      inspectNode: (nodeId) => {
-        if (stateRef.current.camera.zoom < 0.45) {
-          camera.focusOn(nodeId);
-        }
-
-        commit({ type: 'NODE_INSPECTED', nodeId }, { kind: 'inspect', nodeId });
-      },
-
-      dismissPreview: () =>
-        commit({ type: 'PREVIEW_DISMISSED' }, { kind: 'inspect', nodeId: null }),
-
-      expandNode: (nodeId) => void requestRelationships(nodeId, false),
-
-      showMore: (nodeId) => void requestRelationships(nodeId, true),
-
-      collapseNode: (nodeId) => {
-        const removedNodeIds = [...getCollapsibleNodeIds(stateRef.current, nodeId)];
-
-        commit(
-          { type: 'EXPANSION_COLLAPSED', nodeId },
-          { kind: 'collapse', nodeId, removedNodeIds },
-        );
-      },
 
       setCamera: (next, reason) =>
         commit(
@@ -385,68 +394,17 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
 
       fitNodes: (nodeIds) => camera.fitNodes(nodeIds),
 
-      setView: (view) => commit({ type: 'VIEW_CHANGED', view }, { kind: 'view', view }),
-
-      openDetail: (nodeId, trigger: GraphDetailTrigger = 'programmatic') => {
-        if (stateRef.current.nodes[nodeId] == null) {
-          return;
-        }
-
-        const request = {
-          nodeId,
-          returnSnapshot: createSnapshot(stateRef.current),
-          trigger,
-        };
-
-        commit({ type: 'DETAIL_OPENED', request }, { kind: 'detail', nodeId });
-      },
-
-      closeDetail: () => commit({ type: 'DETAIL_CLOSED' }, { kind: 'detail', nodeId: null }),
-
-      back: () => {
-        const history = stateRef.current.history;
-
-        if (history.length === 0) {
-          commit({ type: 'RESET' }, { kind: 'reset' });
-          return;
-        }
-
-        const frame = history[history.length - 1];
-
-        if (frame != null) {
-          commit({ type: 'HISTORY_BACK' }, { kind: 'history-back', restored: frame.core });
-        }
-      },
-
-      reset: () => {
-        abortAllRequests();
-        commit({ type: 'RESET' }, { kind: 'reset' });
-      },
-
-      restore: (snapshot) => commit({ type: 'SNAPSHOT_RESTORED', snapshot }),
-
       focusCommand: () => commandRef.current?.querySelector('input')?.focus(),
     }),
-    [abortAllRequests, camera, commit, requestRelationships, runSearch],
+    [abortAllRequests, camera, commit, runSearch, startExpansions],
   );
 
   const handle = useMemo<GraphExplorerHandle>(
     () => ({
       getState: () => stateRef.current,
-      getSnapshot: () => createSnapshot(stateRef.current),
       focusCommand: actions.focusCommand,
       focusNode: actions.focusNode,
-      inspectNode: actions.inspectNode,
-      dismissPreview: actions.dismissPreview,
-      expandNode: actions.expandNode,
-      showMore: actions.showMore,
-      collapseNode: actions.collapseNode,
       setCamera: (next, reason) => actions.setCamera(next, reason),
-      setView: actions.setView,
-      openDetail: (nodeId) => actions.openDetail(nodeId),
-      back: actions.back,
-      reset: actions.reset,
-      restore: actions.restore,
     }),
     [actions],
   );
@@ -470,20 +428,14 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
       assertive = copy.errorAnnouncement(failure.error.message);
     }
 
-    if (state.inspectedId != null) {
-      const inspected = state.nodes[state.inspectedId];
+    const root = state.rootId == null ? null : state.nodes[state.rootId];
 
-      if (inspected != null) {
-        polite = copy.previewAnnouncement(inspected.node.title);
-      }
+    if (root != null && state.phase === 'root') {
+      polite = copy.rootAnnouncement(root.node.title);
     }
 
-    if (state.history.length > 0) {
-      const root = state.rootId == null ? null : state.nodes[state.rootId];
-
-      if (root != null && state.phase === 'root') {
-        polite = copy.rootAnnouncement(root.node.title);
-      }
+    if (root != null && state.phase === 'exploring') {
+      polite = copy.expansionAnnouncement(root.node.title, Object.keys(state.nodes).length - 1);
     }
 
     return { polite, assertive };
@@ -507,10 +459,7 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
   useEffect(
     () => () => {
       searchAbortRef.current?.abort();
-
-      for (const controller of expansionAbortRef.current.values()) {
-        controller.abort();
-      }
+      expansionAbortRef.current?.abort();
     },
     [],
   );

@@ -6,24 +6,6 @@ import { messages } from './GraphExplorer.visual.messages';
 
 import { VisualGraph } from './GraphExplorer.visual.test-fixture';
 
-function canvasOf(graph: Locator) {
-  return graph.getByRole('region', { name: messages.graphLabel });
-}
-
-async function selectRoot(graph: Locator) {
-  await graph.getByRole('combobox', { name: messages.searchLabel }).fill('n3wth');
-
-  await graph.getByRole('option', { name: 'n3wth.com Primary captured domain' }).click();
-}
-
-async function expectNodeCount(canvas: Locator, count: number) {
-  await expect(canvas.getByRole('button', { name: / (domain|page)$/ })).toHaveCount(count);
-}
-
-async function parkPointer(page: Page) {
-  await page.mouse.move(0, 0);
-}
-
 test('VIS-01 empty session has a stable canvas and command', async ({ render }) => {
   const graph = await render(<VisualGraph />);
 
@@ -51,113 +33,81 @@ test('VIS-02 search results are stable', async ({ render }) => {
 });
 
 test('VIS-03 root-only canvas is stable', async ({ render, page }) => {
-  const graph = await render(<VisualGraph />);
+  const graph = await render(<VisualGraph variant="isolated" />);
 
   await selectRoot(graph);
 
   const canvas = canvasOf(graph);
 
   await expectNodeCount(canvas, 1);
-
-  await expect(canvas.getByRole('button', { name: 'Expand n3wth.com' })).toBeVisible();
 
   await parkPointer(page);
 
   await expect(canvas).toHaveScreenshot('root-only-canvas.png');
 });
 
-test('VIS-04 inspected root is stable', async ({ render, page }) => {
-  const graph = await render(<VisualGraph />);
+test('VIS-04 root with one relationship is stable', async ({ render, page }) => {
+  const graph = await render(<VisualGraph variant="single" />);
 
   await selectRoot(graph);
 
   const canvas = canvasOf(graph);
-
-  await canvas.getByRole('button', { name: 'n3wth.com domain' }).click();
-
-  await expect(graph.getByRole('group', { name: messages.previewLabel })).toBeVisible();
-
-  await expectNodeCount(canvas, 1);
-
-  await parkPointer(page);
-
-  await expect(graph).toHaveScreenshot('root-inspected.png');
-});
-
-test('VIS-05 root with one relationship is stable', async ({ render, page }) => {
-  const graph = await render(<VisualGraph relationshipPageSize={1} />);
-
-  await selectRoot(graph);
-
-  const canvas = canvasOf(graph);
-
-  await canvas.getByRole('button', { name: 'Expand n3wth.com' }).click();
 
   await expectNodeCount(canvas, 2);
-
-  await expect(canvas.getByRole('button', { name: 'Collapse n3wth.com' })).toBeVisible();
 
   await parkPointer(page);
 
   await expect(canvas).toHaveScreenshot('one-edge-canvas.png');
 });
 
-test('VIS-06 root fan-out is stable', async ({ render, page }) => {
-  const graph = await render(<VisualGraph />);
+test('VIS-05 all-open fan-out is stable', async ({ render, page }) => {
+  const graph = await render(<VisualGraph variant="branching" />);
 
   await selectRoot(graph);
 
   const canvas = canvasOf(graph);
 
-  await canvas.getByRole('button', { name: 'Expand n3wth.com' }).click();
-
-  await expectNodeCount(canvas, 4);
-
-  await expect(canvas.getByRole('button', { name: 'Collapse n3wth.com' })).toBeVisible();
+  await expectNodeCount(canvas, 5);
 
   await parkPointer(page);
 
   await expect(canvas).toHaveScreenshot('fan-out-canvas.png');
 });
 
-test('VIS-07 second-level branch is stable', async ({ render, page }) => {
-  const graph = await render(<VisualGraph />);
+test('VIS-06 keyboard-focused node is stable', async ({ render, page }) => {
+  const graph = await render(<VisualGraph variant="branching" />);
 
   await selectRoot(graph);
 
   const canvas = canvasOf(graph);
 
-  await canvas.getByRole('button', { name: 'Expand n3wth.com' }).click();
-
-  await canvas.getByRole('button', { name: 'Expand n3wth.com/about' }).click();
-
   await expectNodeCount(canvas, 5);
 
-  await expect(canvas.getByRole('button', { name: 'Collapse n3wth.com/about' })).toBeVisible();
+  await canvas.getByRole('button', { name: 'n3wth.com domain' }).focus();
+
+  await page.keyboard.press('ArrowRight');
+
+  await expect(canvas.getByRole('button', { name: 'n3wth.com/about page' })).toBeFocused();
 
   await parkPointer(page);
 
-  await expect(canvas).toHaveScreenshot('second-level-canvas.png');
+  await expect(graph).toHaveScreenshot('focused-node.png');
 });
 
-test('VIS-08 list view is stable', async ({ render, page }) => {
-  const graph = await render(<VisualGraph />);
+function canvasOf(graph: Locator) {
+  return graph.getByRole('region', { name: messages.graphLabel });
+}
 
-  await selectRoot(graph);
+async function selectRoot(graph: Locator) {
+  await graph.getByRole('combobox', { name: messages.searchLabel }).fill('n3wth');
 
-  await canvasOf(graph).getByRole('button', { name: 'Expand n3wth.com' }).click();
+  await graph.getByRole('option', { name: 'n3wth.com Primary captured domain' }).click();
+}
 
-  await graph.getByRole('button', { name: messages.listViewLabel }).click();
+async function expectNodeCount(canvas: Locator, count: number) {
+  await expect(canvas.getByRole('button', { name: / (domain|page)$/ })).toHaveCount(count);
+}
 
-  const list = graph.getByRole('list', { name: messages.nodeListLabel });
-
-  await expect(list).toBeVisible();
-
-  await expect(list.getByRole('listitem')).toHaveCount(4);
-
-  await expect(canvasOf(graph)).toHaveCount(0);
-
-  await parkPointer(page);
-
-  await expect(graph).toHaveScreenshot('list-view.png');
-});
+async function parkPointer(page: Page) {
+  await page.mouse.move(0, 0);
+}

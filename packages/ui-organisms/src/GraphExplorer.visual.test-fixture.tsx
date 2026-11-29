@@ -2,21 +2,19 @@ import { GraphExplorer } from '@lemuel-manske/organisms';
 
 import { messages } from './GraphExplorer.visual.messages';
 
-import { visualAdapter } from './GraphExplorer.visual.data';
+import { createVisualAdapter } from './GraphExplorer.visual.data';
 
 import styles from './GraphExplorer.visual.test-fixture.module.css';
 
 interface VisualGraphProps {
-  /** Page size passed to the adapter through GraphExplorer limits. @default 8 */
-  relationshipPageSize?: number;
+  /** Relationship fixture used by the adapter. @default 'branching' */
+  variant?: 'isolated' | 'single' | 'branching';
 }
 
-function VisualGraph({ relationshipPageSize }: VisualGraphProps) {
-  const limits = relationshipPageSize == null ? undefined : { relationshipPageSize };
-
+function VisualGraph({ variant = 'branching' }: VisualGraphProps) {
   return (
     <div className={styles.surface} data-ui-theme="castellani">
-      <GraphExplorer adapter={visualAdapter} limits={limits} messages={messages} />
+      <GraphExplorer adapter={createVisualAdapter(variant)} messages={messages} />
     </div>
   );
 }

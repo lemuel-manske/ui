@@ -1,6 +1,6 @@
-import type { GraphNode, GraphExplorerState } from '../../domain';
+import type { GraphNode } from '../../domain';
 import type { GraphExplorerMessages, GraphResultItem } from '../../ports';
-import type { ExplorerItem, ExplorerMessages } from '../primitives';
+import type { ExplorerMessages } from '../primitives';
 
 function toExplorerItem(node: GraphNode): GraphResultItem {
   return {
@@ -22,8 +22,4 @@ function toExplorerMessages(messages: GraphExplorerMessages): ExplorerMessages {
   };
 }
 
-function findResultNode(state: GraphExplorerState, item: ExplorerItem) {
-  return state.search.items.find((node) => node.id === item.id);
-}
-
-export { findResultNode, toExplorerItem, toExplorerMessages };
+export { toExplorerItem, toExplorerMessages };

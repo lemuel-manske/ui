@@ -1,5 +1,5 @@
-import type { GraphEdge, GraphNode, GraphNodeId } from './entities';
-import type { GraphNodeAppearance, GraphView, GraphZoomBand } from './options';
+import type { GraphEdge, GraphNodeId } from './entities';
+import type { GraphZoomBand } from './options';
 import type { GraphExplorerState } from './state';
 
 function getZoomBand(state: GraphExplorerState): GraphZoomBand {
@@ -12,26 +12,6 @@ function getZoomBand(state: GraphExplorerState): GraphZoomBand {
   }
 
   return 'mid';
-}
-
-function getNodeAppearance(state: GraphExplorerState, nodeId: GraphNodeId): GraphNodeAppearance {
-  if (state.focusedId === nodeId) {
-    return 'focused';
-  }
-
-  if (state.selectedId === nodeId) {
-    return 'selected';
-  }
-
-  if (state.expansions[nodeId]?.status === 'expanded') {
-    return 'expanded';
-  }
-
-  if (state.rootId === nodeId || state.view === ('list' as GraphView)) {
-    return 'contextual';
-  }
-
-  return 'available';
 }
 
 function getNodeOrder(state: GraphExplorerState): GraphNodeId[] {
@@ -50,12 +30,12 @@ function getNodeOrder(state: GraphExplorerState): GraphNodeId[] {
       break;
     }
 
-    for (const edge of Object.values(state.edges)) {
+    for (const entry of Object.values(state.edges)) {
       const next =
-        edge.edge.sourceId === current
-          ? edge.edge.targetId
-          : edge.edge.targetId === current
-            ? edge.edge.sourceId
+        entry.edge.sourceId === current
+          ? entry.edge.targetId
+          : entry.edge.targetId === current
+            ? entry.edge.sourceId
             : null;
 
       if (next == null || visited.has(next) || state.nodes[next] == null) {
@@ -77,14 +57,6 @@ function getNodeOrder(state: GraphExplorerState): GraphNodeId[] {
   return ordered;
 }
 
-function getVisibleNodes(state: GraphExplorerState): GraphNode[] {
-  return getNodeOrder(state).flatMap((nodeId) => {
-    const entry = state.nodes[nodeId];
-
-    return entry == null ? [] : [entry.node];
-  });
-}
-
 function getVisibleEdges(state: GraphExplorerState): GraphEdge[] {
   return Object.values(state.edges).flatMap((entry) => {
     const source = state.nodes[entry.edge.sourceId];
@@ -94,4 +66,4 @@ function getVisibleEdges(state: GraphExplorerState): GraphEdge[] {
   });
 }
 
-export { getNodeAppearance, getNodeOrder, getVisibleEdges, getVisibleNodes, getZoomBand };
+export { getNodeOrder, getVisibleEdges, getZoomBand };

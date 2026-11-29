@@ -1,2 +1,2 @@
 export * from './GraphExplorer';
-export { getActionAccessibleName, getNodeAccessibleName } from './a11y';
+export { getNodeAccessibleName } from './a11y';

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import type { GraphExplorerState, GraphNodeId } from '../domain';
 import { getVisibleEdges, getZoomBand } from '../domain';
 import type { GraphActions } from '../controller';
@@ -30,6 +32,26 @@ function GraphCanvas(props: GraphCanvasProps) {
   const edges = getVisibleEdges(state);
   const zoomBand = getZoomBand(state);
   const defaultTabStop = nodeIds[0] ?? null;
+  const { center, zoom } = state.camera;
+  const surfaceRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusedIdRef = useRef(state.focusedId);
+
+  useEffect(() => {
+    const previous = previousFocusedIdRef.current;
+    const targetId = state.focusedId;
+
+    previousFocusedIdRef.current = targetId;
+
+    const movedByKeyboard = previous != null && targetId != null && previous !== targetId;
+
+    if (!movedByKeyboard || targetId == null) {
+      return;
+    }
+
+    surfaceRef.current
+      ?.querySelector<HTMLButtonElement>(`[data-atlas-node-id="${CSS.escape(targetId)}"]`)
+      ?.focus();
+  }, [state.focusedId]);
 
   return (
     <div
@@ -44,18 +66,14 @@ function GraphCanvas(props: GraphCanvasProps) {
       </p>
 
       <div
+        ref={surfaceRef}
         className={styles.surface}
         data-atlas-surface
         style={{
-          transform: `translate(${-state.camera.center.x}px, ${-state.camera.center.y}px) scale(${state.camera.zoom})`,
+          transform: `scale(${zoom}) translate(${-center.x}px, ${-center.y}px)`,
         }}
       >
-        <svg
-          className={styles.edges}
-          viewBox="-600 -360 1200 720"
-          aria-hidden="true"
-          focusable="false"
-        >
+        <svg className={styles.edges} aria-hidden="true" focusable="false">
           {edges.map((edge, index) => {
             const source = state.positions[edge.sourceId];
             const target = state.positions[edge.targetId];
@@ -93,15 +111,10 @@ function GraphCanvas(props: GraphCanvasProps) {
               key={nodeId}
               node={entry.node}
               position={position}
-              expansion={state.expansions[nodeId]}
               focusedId={state.focusedId}
               isTabStop={isTabStop}
-              selected={state.selectedId === nodeId}
-              rootId={state.rootId}
               nodeIds={nodeIds}
-              detailOpen={state.detail != null}
-              previewOpen={state.inspectedId != null}
-              messages={messages}
+              rootId={state.rootId}
               actions={actions}
             />
           );

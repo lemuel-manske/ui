@@ -1,5 +1,4 @@
 import type {
-  GraphEasing,
   GraphErrorCode,
   GraphExpansionStatus,
   GraphPinning,
@@ -23,7 +22,7 @@ interface GraphNode {
   /** Category or entity type shown as supporting metadata. */
   type: string;
 
-  /** Short excerpt used in previews and the list view. */
+  /** Short excerpt used to describe the node. */
   description?: string;
 
   /** Flat, display-ready metadata. */
@@ -102,28 +101,16 @@ interface GraphError {
   retryable: boolean;
 }
 
-/** Provenance of a node or edge; used to make collapse deterministic. */
-type NodeOrigin =
-  | { kind: 'root'; seq: number }
-  | { kind: 'search'; seq: number }
-  | { kind: 'relationship'; viaNodeId: GraphNodeId; viaEdgeId: GraphEdgeId; seq: number };
-
 /** Internal normalized entry; selectors expose `GraphNode` values. */
 interface GraphNodeEntry {
   /** Display data for the node. */
   node: GraphNode;
-
-  /** Every session step that introduced the node. */
-  origins: NodeOrigin[];
 }
 
 /** Internal normalized entry; selectors expose `GraphEdge` values. */
 interface GraphEdgeEntry {
   /** Relationship data for the edge. */
   edge: GraphEdge;
-
-  /** Every session step that introduced the edge. */
-  origins: NodeOrigin[];
 }
 
 /** Expansion lifecycle for a single node. */
@@ -191,7 +178,7 @@ interface GraphLimits {
   /** Maximum results requested from `search`. */
   searchResultLimit: number;
 
-  /** Maximum relationships requested per expansion or continuation. */
+  /** Maximum relationships requested per page. */
   relationshipPageSize: number;
 
   /** Maximum visible nodes in a session. */
@@ -199,24 +186,6 @@ interface GraphLimits {
 
   /** Maximum nodes loaded from one node across all pages. */
   maxExpandedNeighbors: number;
-
-  /** Maximum retained history frames. */
-  maxHistoryDepth: number;
-}
-
-/** Timing configuration; reduced motion always overrides these values. */
-interface GraphMotionConfig {
-  /** Node and edge reveal duration in milliseconds. */
-  revealDurationMs: number;
-
-  /** Camera transition duration in milliseconds. */
-  cameraDurationMs: number;
-
-  /** Easing used for reveals. */
-  revealEasing: GraphEasing;
-
-  /** Easing used for camera transitions. */
-  cameraEasing: GraphEasing;
 }
 
 const DEFAULT_GRAPH_LIMITS: GraphLimits = {
@@ -224,19 +193,10 @@ const DEFAULT_GRAPH_LIMITS: GraphLimits = {
   relationshipPageSize: 8,
   maxVisibleNodes: 60,
   maxExpandedNeighbors: 24,
-  maxHistoryDepth: 25,
-};
-
-const DEFAULT_GRAPH_MOTION: GraphMotionConfig = {
-  revealDurationMs: 220,
-  cameraDurationMs: 380,
-  revealEasing: 'standard',
-  cameraEasing: 'standard',
 };
 
 export {
   DEFAULT_GRAPH_LIMITS,
-  DEFAULT_GRAPH_MOTION,
   type CameraState,
   type ExpansionState,
   type GraphCursor,
@@ -246,14 +206,12 @@ export {
   type GraphError,
   type GraphLayoutResult,
   type GraphLimits,
-  type GraphMotionConfig,
   type GraphNode,
   type GraphNodeEntry,
   type GraphNodeId,
   type GraphRelationship,
   type GraphRelationshipPage,
   type GraphSearchPage,
-  type NodeOrigin,
   type NodePosition,
   type Point,
   type Rect,

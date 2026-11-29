@@ -2,12 +2,11 @@ import type {
   ExpansionState,
   GraphEdge,
   GraphNode,
-  GraphNodeEntry,
   GraphNodeId,
   GraphRelationship,
   GraphRelationshipPage,
 } from './entities';
-import type { GraphExplorerState, GraphSessionSnapshot } from './state';
+import type { GraphExplorerState } from './state';
 
 interface ExpansionPlan {
   /** Relationships accepted after validation and limit checks. */
@@ -21,9 +20,6 @@ interface ExpansionPlan {
 
   /** Expansion state after the page is applied. */
   nextExpansion: ExpansionState;
-
-  /** Items discarded by validation or limits. */
-  rejectedCount: number;
 }
 
 function isValidRelationship(relationship: GraphRelationship, sourceId: GraphNodeId) {
@@ -62,7 +58,6 @@ function createExpansionPlan(
         hasMore: false,
         loadedCount: 0,
       },
-      rejectedCount: page.items.length,
     };
   }
 
@@ -115,86 +110,9 @@ function createExpansionPlan(
       hasMore: page.hasMore,
       loadedCount: (current?.loadedCount ?? 0) + accepted.length,
     },
-    rejectedCount: page.items.length - accepted.length,
   };
 }
 
-function isRelationshipOrigin(entry: GraphNodeEntry, viaNodeId: GraphNodeId) {
-  return entry.origins.every(
-    (origin) => origin.kind === 'relationship' && origin.viaNodeId === viaNodeId,
-  );
-}
-
-function getCollapsibleNodeIds(state: GraphExplorerState, sourceId: GraphNodeId) {
-  const protectedIds = new Set(
-    [
-      state.rootId,
-      sourceId,
-      ...Object.entries(state.positions)
-        .filter(([, position]) => position.pinning === 'user')
-        .map(([nodeId]) => nodeId),
-    ].filter((nodeId): nodeId is GraphNodeId => nodeId != null),
-  );
-  const removedIds = new Set<GraphNodeId>();
-
-  let changed = true;
-
-  while (changed) {
-    changed = false;
-
-    for (const [nodeId, entry] of Object.entries(state.nodes)) {
-      if (protectedIds.has(nodeId) || removedIds.has(nodeId)) {
-        continue;
-      }
-
-      const isRemovable =
-        isRelationshipOrigin(entry, sourceId) ||
-        entry.origins.every(
-          (origin) => origin.kind === 'relationship' && removedIds.has(origin.viaNodeId),
-        );
-
-      if (isRemovable) {
-        removedIds.add(nodeId);
-        changed = true;
-      }
-    }
-  }
-
-  return removedIds;
-}
-
-function isValidSnapshot(value: unknown): value is GraphSessionSnapshot {
-  if (typeof value !== 'object' || value == null) {
-    return false;
-  }
-
-  const snapshot = value as GraphSessionSnapshot;
-  const hasValidIdentity =
-    snapshot.version === 1 &&
-    typeof snapshot.query === 'string' &&
-    (snapshot.rootId === null || typeof snapshot.rootId === 'string');
-  const hasValidCollections =
-    typeof snapshot.nodes === 'object' &&
-    typeof snapshot.edges === 'object' &&
-    typeof snapshot.positions === 'object' &&
-    typeof snapshot.expansions === 'object';
-  const hasValidCamera =
-    typeof snapshot.camera?.zoom === 'number' &&
-    typeof snapshot.camera?.center?.x === 'number' &&
-    typeof snapshot.camera?.center?.y === 'number';
-  const hasValidHistory =
-    typeof snapshot.layoutSeed === 'number' && Array.isArray(snapshot.history);
-  const isValid = hasValidIdentity && hasValidCollections && hasValidCamera && hasValidHistory;
-
-  return isValid;
-}
-
-export {
-  createExpansionPlan,
-  getCollapsibleNodeIds,
-  isRelationshipOrigin,
-  isValidRelationship,
-  isValidSnapshot,
-};
+export { createExpansionPlan, isValidRelationship };
 
 export type { ExpansionPlan };

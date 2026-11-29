@@ -1,10 +1,4 @@
-import type {
-  GraphCursor,
-  GraphNode,
-  GraphNodeId,
-  GraphRelationshipPage,
-  GraphSearchPage,
-} from '../domain';
+import type { GraphCursor, GraphNodeId, GraphRelationshipPage, GraphSearchPage } from '../domain';
 
 /** Options shared by every adapter request. */
 interface GraphRequestOptions {
@@ -19,12 +13,6 @@ interface GraphRequestOptions {
 interface GraphRelationshipRequestOptions extends GraphRequestOptions {
   /** Present only for continuation requests. */
   cursor?: GraphCursor;
-}
-
-/** Optional richer content for the detail surface. */
-interface GraphNodeDetail extends GraphNode {
-  /** Long-form content supplied by the application. */
-  body?: string;
 }
 
 /** A command result translated from the Explorer surface. */
@@ -52,17 +40,10 @@ interface GraphExplorerAdapter {
     nodeId: GraphNodeId,
     options: GraphRelationshipRequestOptions,
   ): Promise<GraphRelationshipPage>;
-
-  /** Retrieve full content when a richer detail surface is requested. */
-  getNodeDetail?(
-    nodeId: GraphNodeId,
-    options: { signal: AbortSignal },
-  ): Promise<GraphNodeDetail | null>;
 }
 
 export type {
   GraphExplorerAdapter,
-  GraphNodeDetail,
   GraphRelationshipRequestOptions,
   GraphRequestOptions,
   GraphResultItem,

@@ -13,12 +13,6 @@ interface GraphKeyboardContext {
 
   /** Root of the current session. */
   rootId: GraphNodeId | null;
-
-  /** Whether an inline detail surface is open. */
-  detailOpen: boolean;
-
-  /** Whether the preview surface is open. */
-  previewOpen: boolean;
 }
 
 function moveFocus(
@@ -45,18 +39,11 @@ function handleGraphKeyDown(
   actions: GraphActions,
   context: GraphKeyboardContext,
 ) {
-  const { detailOpen, focusedId, nodeIds, previewOpen, rootId } = context;
+  const { focusedId, nodeIds, rootId } = context;
 
   if (event.key === 'Escape') {
     event.preventDefault();
-
-    if (detailOpen) {
-      actions.closeDetail();
-    } else if (previewOpen) {
-      actions.dismissPreview();
-    } else {
-      actions.focusCommand();
-    }
+    actions.focusCommand();
 
     return;
   }
@@ -99,27 +86,6 @@ function handleGraphKeyDown(
 
       return;
     }
-
-    case 'Enter':
-    case ' ':
-      event.preventDefault();
-      actions.inspectNode(focusedId);
-      return;
-
-    case 'e':
-      event.preventDefault();
-      actions.expandNode(focusedId);
-      return;
-
-    case 'c':
-      event.preventDefault();
-      actions.collapseNode(focusedId);
-      return;
-
-    case 'd':
-      event.preventDefault();
-      actions.openDetail(focusedId, 'keyboard');
-      return;
 
     case '+':
       event.preventDefault();

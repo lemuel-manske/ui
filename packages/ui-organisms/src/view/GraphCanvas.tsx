@@ -1,10 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-
 import type { RefObject } from 'react';
 
 import type { GraphExplorerState, GraphNodeId } from '../domain';
-import { getNodeDegrees, getVisibleEdges, getZoomBand } from '../domain';
-import type { GraphActions } from '../controller';
+import { useGraphCanvas, type GraphActions } from '../controller';
 import type { GraphExplorerMessages } from '../ports';
 
 import { GraphEdge } from './GraphEdge';
@@ -34,54 +31,7 @@ interface GraphCanvasProps {
 
 function GraphCanvas(props: GraphCanvasProps) {
   const { actions, hintId, messages, nodeIds, state, viewportRef } = props;
-  const edges = getVisibleEdges(state);
-  const degrees = getNodeDegrees(state);
-  const zoomBand = getZoomBand(state);
-  const defaultTabStop = nodeIds[0] ?? null;
-  const { center, zoom } = state.camera;
-  const surfaceRef = useRef<HTMLDivElement | null>(null);
-  const previousFocusedIdRef = useRef(state.focusedId);
-  const [surfaceSize, setSurfaceSize] = useState({ width: 0, height: 0 });
-
-  useLayoutEffect(() => {
-    const surface = surfaceRef.current;
-
-    if (surface == null) {
-      return;
-    }
-
-    const updateSize = () => {
-      const size = { width: surface.clientWidth, height: surface.clientHeight };
-
-      viewportRef.current = size;
-      setSurfaceSize(size);
-    };
-
-    updateSize();
-
-    const observer = new ResizeObserver(updateSize);
-
-    observer.observe(surface);
-
-    return () => observer.disconnect();
-  }, [viewportRef]);
-
-  useEffect(() => {
-    const previous = previousFocusedIdRef.current;
-    const targetId = state.focusedId;
-
-    previousFocusedIdRef.current = targetId;
-
-    const movedByKeyboard = previous != null && targetId != null && previous !== targetId;
-
-    if (!movedByKeyboard || targetId == null) {
-      return;
-    }
-
-    surfaceRef.current
-      ?.querySelector<HTMLButtonElement>(`[data-atlas-node-id="${CSS.escape(targetId)}"]`)
-      ?.focus();
-  }, [state.focusedId]);
+  const graphCanvas = useGraphCanvas({ nodeIds, state, viewportRef });
 
   return (
     <div
@@ -96,20 +46,22 @@ function GraphCanvas(props: GraphCanvasProps) {
       </p>
 
       <div
-        ref={surfaceRef}
+        ref={graphCanvas.surfaceRef}
         className={styles.surface}
         data-atlas-surface
         style={{
-          transform: `scale(${zoom}) translate(${-center.x}px, ${-center.y}px)`,
+          ...graphCanvas.surfaceStyle,
         }}
       >
         <svg
           className={styles.edges}
-          viewBox={`${-surfaceSize.width / 2} ${-surfaceSize.height / 2} ${surfaceSize.width} ${surfaceSize.height}`}
+          viewBox={`${-graphCanvas.surfaceSize.width / 2} ${
+            -graphCanvas.surfaceSize.height / 2
+          } ${graphCanvas.surfaceSize.width} ${graphCanvas.surfaceSize.height}`}
           aria-hidden="true"
           focusable="false"
         >
-          {edges.map((edge, index) => {
+          {graphCanvas.edges.map((edge, index) => {
             const source = state.positions[edge.sourceId];
             const target = state.positions[edge.targetId];
 
@@ -124,7 +76,7 @@ function GraphCanvas(props: GraphCanvasProps) {
                 edge={edge}
                 source={source}
                 target={target}
-                showLabel={zoomBand === 'close'}
+                showLabel={graphCanvas.zoomBand === 'close'}
               />
             );
           })}
@@ -137,19 +89,16 @@ function GraphCanvas(props: GraphCanvasProps) {
             return null;
           }
 
-          const position = state.positions[nodeId] ?? { x: 0, y: 0, pinning: 'layout' };
-          const degree = degrees[nodeId] ?? { outgoing: 0, incoming: 0 };
+          const position = graphCanvas.getPosition(nodeId);
+          const degree = graphCanvas.degrees[nodeId] ?? { outgoing: 0, incoming: 0 };
           const labelLayout = getGraphNodeLabelLayout(degree.outgoing, degree.incoming);
-          const isTabStop =
-            state.focusedId === nodeId || (state.focusedId == null && nodeId === defaultTabStop);
-
           return (
             <GraphNode
               key={nodeId}
               node={entry.node}
               position={position}
               focusedId={state.focusedId}
-              isTabStop={isTabStop}
+              isTabStop={graphCanvas.isTabStop(nodeId)}
               nodeIds={nodeIds}
               rootId={state.rootId}
               labelLayout={labelLayout}

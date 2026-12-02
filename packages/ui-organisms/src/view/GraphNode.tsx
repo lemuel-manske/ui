@@ -1,7 +1,5 @@
-import type { KeyboardEvent } from 'react';
-
 import type { GraphNode as GraphNodeEntity, GraphNodeId, NodePosition } from '../domain';
-import { handleGraphKeyDown, type GraphActions } from '../controller';
+import { useGraphNode, type GraphActions } from '../controller';
 
 import { getNodeAccessibleName } from './a11y';
 import type { GraphNodeLabelLayout, GraphNodeLabelPlacement } from './options';
@@ -99,6 +97,15 @@ function getSubtitlePlacementClass(placement: GraphNodeLabelPlacement): string {
 
 function GraphNode(props: GraphNodeProps) {
   const { actions, focusedId, isTabStop, labelLayout, node, nodeIds, position, rootId } = props;
+  const graphNode = useGraphNode({
+    actions,
+    focusedId,
+    isTabStop,
+    node,
+    nodeIds,
+    position,
+    rootId,
+  });
   const isStacked = labelLayout.arrangement === 'stacked';
   const labelClassName = isStacked
     ? `${styles.nodeLabel} ${getStackedLabelClass(labelLayout.placement)}`
@@ -112,25 +119,24 @@ function GraphNode(props: GraphNodeProps) {
         getOppositePlacement(labelLayout.placement),
       )}`;
 
-  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    handleGraphKeyDown(event, actions, { focusedId, nodeIds, rootId });
-  }
-
   return (
     <div
       className={styles.nodeContainer}
-      style={{ left: `calc(50% + ${position.x}px)`, top: `calc(50% + ${position.y}px)` }}
+      style={{
+        left: `calc(50% + ${graphNode.position.x}px)`,
+        top: `calc(50% + ${graphNode.position.y}px)`,
+      }}
     >
       <button
         type="button"
         className={styles.node}
         data-atlas-node-id={node.id}
         aria-label={getNodeAccessibleName(node)}
-        aria-current={focusedId === node.id ? true : undefined}
-        tabIndex={isTabStop ? 0 : -1}
-        onFocus={() => actions.focusNode(node.id)}
-        onClick={() => actions.focusNode(node.id)}
-        onKeyDown={handleKeyDown}
+        aria-current={graphNode.isFocused ? true : undefined}
+        tabIndex={graphNode.isTabStop ? 0 : -1}
+        onFocus={graphNode.handleFocus}
+        onClick={graphNode.handleClick}
+        onKeyDown={graphNode.handleKeyDown}
       >
         <span className={styles.nodeMarker} aria-hidden="true">
           <span />

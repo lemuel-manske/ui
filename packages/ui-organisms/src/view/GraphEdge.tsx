@@ -20,6 +20,9 @@ interface GraphEdgeProps {
 
   /** Whether the relationship label should be rendered. */
   showLabel: boolean;
+
+  /** Whether to use the opt-in generative path geometry. @default false */
+  generative?: boolean;
 }
 
 function getAccentClass(accent: GraphEdgeAccent): string {
@@ -36,8 +39,8 @@ function getAccentClass(accent: GraphEdgeAccent): string {
 }
 
 function GraphEdge(props: GraphEdgeProps) {
-  const { accent, edge, showLabel, source, target } = props;
-  const graphEdge = useGraphEdge({ edge, source, target });
+  const { accent, edge, generative, showLabel, source, target } = props;
+  const graphEdge = useGraphEdge({ edge, generative, source, target });
 
   return (
     <g className={`${styles.edge} ${getAccentClass(accent)}`}>

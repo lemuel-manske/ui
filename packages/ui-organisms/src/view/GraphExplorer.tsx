@@ -67,10 +67,26 @@ interface GraphExplorerProps {
    * @default undefined
    */
   graphRef?: Ref<GraphExplorerHandle>;
+
+  /**
+   * Enables the experimental generative edge paths.
+   * @remarks Type `boolean`.
+   * @default false
+   */
+  generativePaths?: boolean;
 }
 
 function GraphExplorer(props: GraphExplorerProps) {
-  const { adapter, graphRef, initialQuery, layout, limits, messages, onStateChange } = props;
+  const {
+    adapter,
+    generativePaths,
+    graphRef,
+    initialQuery,
+    layout,
+    limits,
+    messages,
+    onStateChange,
+  } = props;
   const viewportRef = useRef({ width: 1200, height: 800 });
   const { actions, announcements, commandRef, handle, state } = useGraphExplorer({
     adapter,
@@ -121,6 +137,7 @@ function GraphExplorer(props: GraphExplorerProps) {
         nodeIds={nodeIds}
         state={state}
         viewportRef={viewportRef}
+        generativePaths={generativePaths}
       />
     </div>
   );

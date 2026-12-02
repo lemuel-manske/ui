@@ -27,10 +27,13 @@ interface GraphCanvasProps {
 
   /** Shared measured viewport used to space graph columns. */
   viewportRef: RefObject<{ width: number; height: number }>;
+
+  /** Whether graph edges use generative path geometry. @default false */
+  generativePaths?: boolean;
 }
 
 function GraphCanvas(props: GraphCanvasProps) {
-  const { actions, hintId, messages, nodeIds, state, viewportRef } = props;
+  const { actions, generativePaths, hintId, messages, nodeIds, state, viewportRef } = props;
   const graphCanvas = useGraphCanvas({ nodeIds, state, viewportRef });
 
   return (
@@ -77,6 +80,7 @@ function GraphCanvas(props: GraphCanvasProps) {
                 source={source}
                 target={target}
                 showLabel={graphCanvas.zoomBand === 'close'}
+                generative={generativePaths}
               />
             );
           })}

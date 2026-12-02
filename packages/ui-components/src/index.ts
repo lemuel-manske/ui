@@ -32,6 +32,8 @@ export * from './list';
 
 export * from './navigation';
 
+export * from './notification';
+
 export * from './radio-group';
 
 export * from './spinner';

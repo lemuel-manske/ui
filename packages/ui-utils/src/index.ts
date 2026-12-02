@@ -9,3 +9,9 @@ export {
 export type { Subset } from './types';
 
 export { pickProps } from './pickProps';
+
+export {
+  createGenerativePath,
+  type GenerativePathOptions,
+  type GenerativePathPoint,
+} from './generativePath';

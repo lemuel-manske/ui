@@ -1,0 +1,68 @@
+:root {
+  color: #e0e2ea;
+  background: #101419;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: 1100px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+h1 {
+  margin: 0 auto 0 0;
+  font-size: 20px;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #bec8ca;
+  font-size: 14px;
+}
+
+input[type='number'] {
+  width: 56px;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  border: 1px solid #3f484a;
+  background: #0a0f13;
+}
+
+.path {
+  stroke-width: 2;
+  stroke-opacity: 0.8;
+}
+
+.path-0 {
+  stroke: #9ae0eb;
+}
+
+.path-1 {
+  stroke: #daceff;
+}
+
+.point {
+  fill: #101419;
+  stroke: #899294;
+  stroke-width: 1;
+}

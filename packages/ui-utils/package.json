@@ -24,6 +24,7 @@
   },
   "scripts": {
     "build": "vite build && tsc --emitDeclarationOnly",
+    "preview": "vite --config preview/vite.config.ts --host",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "lint": "eslint .",

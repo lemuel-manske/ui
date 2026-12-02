@@ -1,5 +1,5 @@
-import { Explorer } from '@lemuel-manske/components';
+import { Explorer, useDialog } from '@lemuel-manske/components';
 
-export { Explorer };
+export { Explorer, useDialog };
 
 export type { ExplorerItem, ExplorerMessages } from '@lemuel-manske/components';

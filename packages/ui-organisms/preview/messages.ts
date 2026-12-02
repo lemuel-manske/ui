@@ -1,6 +1,10 @@
 import type { GraphExplorerMessages } from '@lemuel-manske/organisms';
 
 const previewMessages: GraphExplorerMessages = {
+  explorerLabel: 'Explorer',
+
+  closeExplorerLabel: 'Close',
+
   searchLabel: 'Search the archive',
 
   searchPlaceholder: 'Search a site, path, or snapshot…',

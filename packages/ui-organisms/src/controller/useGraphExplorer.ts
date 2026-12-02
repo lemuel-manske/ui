@@ -15,6 +15,7 @@ import {
   type GraphExplorerState,
   type GraphLimits,
   type GraphNodeId,
+  type GraphSite,
 } from '../domain';
 import type { GraphExplorerAdapter, GraphExplorerMessages, GraphLayoutMode } from '../ports';
 import {
@@ -23,6 +24,7 @@ import {
   getGraphHorizontalStep,
   horizontalLayout,
   radialLayout,
+  siteTimelineLayout,
 } from '../services';
 
 import type { GraphActions } from './graphActions';
@@ -30,6 +32,9 @@ import type { GraphActions } from './graphActions';
 interface UseGraphExplorerOptions {
   /** Application-owned data source. */
   adapter: GraphExplorerAdapter;
+
+  /** Archived domains for the opening overview. */
+  sites?: readonly GraphSite[];
 
   /** All user-facing copy. */
   messages: GraphExplorerMessages;
@@ -68,6 +73,9 @@ interface UseGraphExplorerResult {
   /** Latest committed state. */
   state: GraphExplorerState;
 
+  /** Layout for the opening overview, when supplied by the host. */
+  timeline?: ReturnType<typeof siteTimelineLayout>;
+
   /** Bound commands for the view. */
   actions: GraphActions;
 
@@ -98,6 +106,8 @@ function getViewportSize(viewportRef: UseGraphExplorerOptions['viewportRef']) {
 }
 
 function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerResult {
+  const { sites } = options;
+  const timeline = useMemo(() => (sites == null ? undefined : siteTimelineLayout(sites)), [sites]);
   const { adapter, messages, initialQuery = '', layout = 'linear', viewportRef } = options;
   const limits = useMemo(() => ({ ...DEFAULT_GRAPH_LIMITS, ...options.limits }), [options.limits]);
   const layoutEngine = useMemo(
@@ -524,7 +534,7 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
     [],
   );
 
-  return { state, actions, handle, announcements, commandRef };
+  return { state, timeline, actions, handle, announcements, commandRef };
 }
 
 export { useGraphExplorer };

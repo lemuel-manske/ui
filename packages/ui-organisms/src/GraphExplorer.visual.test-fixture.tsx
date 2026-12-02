@@ -1,4 +1,4 @@
-import { GraphExplorer, type GraphLayoutMode } from '@lemuel-manske/organisms';
+import { GraphExplorer, type GraphLayoutMode, type GraphSite } from '@lemuel-manske/organisms';
 
 import { messages } from './GraphExplorer.visual.messages';
 
@@ -12,12 +12,20 @@ interface VisualGraphProps {
 
   /** Arrangement strategy passed to the public Explorer. @default 'linear' */
   layout?: GraphLayoutMode;
+
+  /** Site records passed to the opening timeline. @default undefined */
+  sites?: readonly GraphSite[];
 }
 
-function VisualGraph({ layout = 'linear', variant = 'branching' }: VisualGraphProps) {
+function VisualGraph({ layout = 'linear', variant = 'branching', sites }: VisualGraphProps) {
   return (
     <div className={styles.surface} data-ui-theme="castellani">
-      <GraphExplorer adapter={createVisualAdapter(variant)} layout={layout} messages={messages} />
+      <GraphExplorer
+        adapter={createVisualAdapter(variant)}
+        layout={layout}
+        messages={messages}
+        sites={sites}
+      />
     </div>
   );
 }

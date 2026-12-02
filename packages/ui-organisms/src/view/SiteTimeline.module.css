@@ -1,0 +1,136 @@
+.viewport {
+  display: grid;
+  align-items: center;
+  height: 100%;
+  min-height: 20rem;
+  overflow-x: auto;
+  background: var(--ui-color-background);
+}
+
+.viewport:focus-visible {
+  outline: var(--ui-state-focus-width) solid var(--ui-state-focus);
+  outline-offset: calc(-1 * var(--ui-state-focus-width));
+}
+
+.track {
+  position: relative;
+  width: 100%;
+}
+
+.lines,
+.sites {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lines {
+  pointer-events: none;
+}
+
+.spine {
+  fill: none;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.spineStart {
+  stop-color: var(--ui-color-text-muted);
+}
+
+.spineMiddle {
+  stop-color: var(--ui-color-accent-primary);
+}
+
+.spineEnd {
+  stop-color: var(--ui-color-accent-tertiary);
+}
+
+.hint {
+  color: var(--ui-color-accent-primary);
+  opacity: 0.5;
+}
+
+.hint:nth-child(3n + 2) {
+  color: var(--ui-color-accent-secondary);
+}
+
+.hint:nth-child(3n) {
+  color: var(--ui-color-accent-tertiary);
+}
+
+.hint path,
+.hint circle {
+  fill: none;
+  stroke: currentColor;
+  vector-effect: non-scaling-stroke;
+}
+
+.hint circle {
+  fill: var(--ui-color-background);
+}
+
+.sites {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site {
+  position: absolute;
+  width: 10rem;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  --site-accent: var(--ui-color-accent-primary);
+}
+
+.site:nth-child(3n + 2) {
+  --site-accent: var(--ui-color-accent-secondary);
+}
+
+.site:last-child {
+  --site-accent: var(--ui-color-accent-tertiary);
+}
+
+.marker {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline: auto;
+  border: 2px solid var(--site-accent);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-background);
+  box-shadow: 0 0 var(--ui-space-12) color-mix(in srgb, var(--site-accent) 30%, transparent);
+}
+
+.marker::after {
+  width: var(--ui-space-8);
+  height: var(--ui-space-8);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-text-primary);
+  content: '';
+}
+
+.domain,
+.date {
+  position: absolute;
+  inset-inline: 0;
+}
+
+.domain {
+  bottom: calc(100% + var(--ui-space-8));
+  overflow-wrap: anywhere;
+  font-family: var(--ui-font-display);
+  font-weight: var(--ui-weight-semibold);
+}
+
+.date {
+  top: calc(100% + var(--ui-space-8));
+  color: var(--ui-color-text-secondary);
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-text-small);
+}

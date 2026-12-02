@@ -1,11 +1,11 @@
-import { useId, useImperativeHandle, useRef } from 'react';
+import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 
 import type { Ref } from 'react';
 
 import { getNodeOrder } from '../domain';
 import { useGraphExplorer } from '../controller';
 import type { GraphExplorerHandle } from '../controller';
-import type { GraphChange, GraphExplorerState, GraphLimits } from '../domain';
+import type { GraphChange, GraphExplorerState, GraphLimits, GraphSite } from '../domain';
 import type {
   GraphExplorerAdapter,
   GraphExplorerMessages,
@@ -14,8 +14,9 @@ import type {
 } from '../ports';
 
 import { GraphCanvas } from './GraphCanvas';
+import { SiteTimeline } from './SiteTimeline';
 import { toExplorerItem, toExplorerMessages } from './explorer/GraphCommandAdapter';
-import { Explorer } from './primitives';
+import { Explorer, useDialog } from './primitives';
 import styles from './GraphExplorer.module.css';
 
 interface GraphExplorerProps {
@@ -25,6 +26,13 @@ interface GraphExplorerProps {
    * @default required
    */
   adapter: GraphExplorerAdapter;
+
+  /**
+   * Archived domains shown on the opening timeline independently of search.
+   * @remarks Type `readonly GraphSite[]`.
+   * @default undefined
+   */
+  sites?: readonly GraphSite[];
 
   /**
    * All user-facing copy, including fields required by Explorer.
@@ -86,10 +94,20 @@ function GraphExplorer(props: GraphExplorerProps) {
     limits,
     messages,
     onStateChange,
+    sites,
   } = props;
   const viewportRef = useRef({ width: 1200, height: 800 });
-  const { actions, announcements, commandRef, handle, state } = useGraphExplorer({
+  const reopenRef = useRef<HTMLButtonElement>(null);
+  const [explorerOpen, setExplorerOpen] = useState(true);
+  const dialog = useDialog({
+    open: explorerOpen,
+    onOpenChange: setExplorerOpen,
+    title: messages.explorerLabel,
+    children: null,
+  });
+  const { actions, announcements, commandRef, handle, state, timeline } = useGraphExplorer({
     adapter,
+    sites,
     initialQuery,
     layout,
     limits,
@@ -100,27 +118,62 @@ function GraphExplorer(props: GraphExplorerProps) {
 
   useImperativeHandle(graphRef, () => handle, [handle]);
 
+  useEffect(() => {
+    if (explorerOpen) {
+      actions.focusCommand();
+    } else {
+      const frame = requestAnimationFrame(() => reopenRef.current?.focus());
+
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [actions, explorerOpen]);
+
   const hintId = useId();
   const nodeIds = getNodeOrder(state);
   const results = state.search.items.map(toExplorerItem);
 
   return (
     <div className={styles.explorer} data-atlas-explorer>
-      <div
-        ref={commandRef}
-        className={`${styles.command} ${state.rootId == null ? styles.commandCentered : ''}`}
-        data-atlas-command
-        data-atlas-root={state.rootId != null ? 'true' : 'false'}
+      <button
+        ref={reopenRef}
+        type="button"
+        className={styles.reopen}
+        onClick={() => setExplorerOpen(true)}
       >
-        <Explorer
-          query={state.query}
-          results={results}
-          messages={toExplorerMessages(messages)}
-          loading={state.search.status === 'loading'}
-          onQueryChange={actions.setQuery}
-          onSelect={(item: GraphResultItem) => actions.selectResult(item)}
-        />
-      </div>
+        {messages.explorerLabel}
+      </button>
+
+      <dialog
+        {...dialog.props}
+        className={styles.dialog}
+        onClose={() => {
+          dialog.props.onClose();
+          reopenRef.current?.focus();
+        }}
+      >
+        <h2 id={dialog.titleId} className={styles.visuallyHidden}>
+          {messages.explorerLabel}
+        </h2>
+        <div ref={commandRef} className={styles.command} data-atlas-command>
+          <Explorer
+            size="small"
+            closeLabel={messages.closeExplorerLabel}
+            onClose={() => setExplorerOpen(false)}
+            showCloseButton
+            dismissOnEscape
+            resultsInFlow
+            query={state.query}
+            results={results}
+            messages={toExplorerMessages(messages)}
+            loading={state.search.status === 'loading'}
+            onQueryChange={actions.setQuery}
+            onSelect={(item: GraphResultItem) => {
+              actions.selectResult(item);
+              setExplorerOpen(false);
+            }}
+          />
+        </div>
+      </dialog>
 
       <div className={styles.live} role="status">
         {announcements.polite}
@@ -130,15 +183,19 @@ function GraphExplorer(props: GraphExplorerProps) {
         {announcements.assertive}
       </div>
 
-      <GraphCanvas
-        actions={actions}
-        hintId={hintId}
-        messages={messages}
-        nodeIds={nodeIds}
-        state={state}
-        viewportRef={viewportRef}
-        generativePaths={generativePaths}
-      />
+      {timeline != null && state.rootId == null ? (
+        <SiteTimeline layout={timeline} label={messages.graphLabel} />
+      ) : (
+        <GraphCanvas
+          actions={actions}
+          hintId={hintId}
+          messages={messages}
+          nodeIds={nodeIds}
+          state={state}
+          viewportRef={viewportRef}
+          generativePaths={generativePaths}
+        />
+      )}
     </div>
   );
 }

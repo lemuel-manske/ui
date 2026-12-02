@@ -21,6 +21,12 @@ interface ExplorerMessagePort {
 
 /** All user-facing copy owned by the host application. */
 interface GraphExplorerMessages extends ExplorerMessagePort {
+  /** Accessible name for the Explorer dialog and its reopen action. */
+  explorerLabel: string;
+
+  /** Accessible name for the action that closes Explorer. */
+  closeExplorerLabel: string;
+
   /** Accessible name for the graph canvas region. */
   graphLabel: string;
 

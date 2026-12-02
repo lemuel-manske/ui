@@ -4,6 +4,7 @@ import type {
   GraphRelationship,
   GraphRelationshipPage,
   GraphSearchPage,
+  GraphSite,
 } from '@lemuel-manske/organisms';
 
 type PreviewScenario = 'archive' | 'branching' | 'chain' | 'isolated' | 'failure';
@@ -173,6 +174,15 @@ const ietfRfc = createNode(
   'path',
   'HTTP semantics',
 );
+
+const archiveSites: readonly GraphSite[] = [
+  { id: n3wth.id, domain: n3wth.title, firstCaptureDate: '2026-11-18', pathCount: 6 },
+  { id: google.id, domain: google.title, firstCaptureDate: '2026-11-19', pathCount: 3 },
+  { id: duckduckgo.id, domain: duckduckgo.title, firstCaptureDate: '2026-11-20', pathCount: 2 },
+  { id: castellani.id, domain: castellani.title, firstCaptureDate: '2026-11-21', pathCount: 2 },
+  { id: webrecorder.id, domain: webrecorder.title, firstCaptureDate: '2026-11-22', pathCount: 1 },
+  { id: ietf.id, domain: ietf.title, firstCaptureDate: '2026-11-24', pathCount: 1 },
+];
 
 const archiveDataset: PreviewDataset = {
   nodes: [
@@ -365,5 +375,5 @@ function createPreviewAdapter(scenario: PreviewScenario): GraphExplorerAdapter {
   }
 }
 
-export { createPreviewAdapter, previewScenarios };
+export { archiveSites, createPreviewAdapter, previewScenarios };
 export type { PreviewScenario };

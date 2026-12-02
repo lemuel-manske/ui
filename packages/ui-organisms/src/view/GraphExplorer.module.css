@@ -8,21 +8,42 @@
 }
 
 .command {
-  --ui-component-pill-padding-medium: var(--ui-space-12) var(--ui-space-24);
-
   position: relative;
-  z-index: 3;
-  width: min(28rem, calc(100% - var(--ui-space-48)));
-  margin-block-start: var(--ui-space-16);
-  margin-inline: auto;
+  width: 100%;
 }
 
-.commandCentered {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  margin: 0;
-  transform: translate(-50%, -50%);
+.dialog {
+  box-sizing: border-box;
+  width: min(24rem, calc(100% - 8rem));
+  max-width: none;
+  max-height: calc(100% - var(--ui-space-32));
+  padding: var(--ui-space-8);
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.dialog::backdrop {
+  background: transparent;
+}
+
+.reopen {
+  position: fixed;
+  z-index: 2;
+  inset-block-end: var(--ui-space-24);
+  inset-inline-start: var(--ui-space-24);
+  padding: var(--ui-space-8) var(--ui-space-16);
+  border: var(--ui-border-width) solid var(--ui-color-glass-border);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-glass-surface);
+  color: var(--ui-color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.reopen:focus-visible {
+  outline: var(--ui-state-focus-width) solid var(--ui-state-focus);
+  outline-offset: var(--ui-state-focus-offset);
 }
 
 .live {

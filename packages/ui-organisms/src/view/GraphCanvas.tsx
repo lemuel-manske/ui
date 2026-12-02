@@ -12,26 +12,6 @@ import { GraphNode } from './GraphNode';
 import { getGraphEdgeAccent, getGraphNodeLabelLayout } from './options';
 import styles from './GraphExplorer.module.css';
 
-function getRightmostNodeId(
-  nodeIds: GraphNodeId[],
-  positions: GraphExplorerState['positions'],
-): GraphNodeId | null {
-  return nodeIds.reduce<GraphNodeId | null>((rightmost, nodeId) => {
-    if (rightmost == null) {
-      return nodeId;
-    }
-
-    const candidate = positions[nodeId];
-    const current = positions[rightmost];
-
-    if (candidate == null || current == null) {
-      return rightmost;
-    }
-
-    return candidate.x > current.x ? nodeId : rightmost;
-  }, null);
-}
-
 interface GraphCanvasProps {
   /** Current graph state. */
   state: GraphExplorerState;
@@ -58,7 +38,6 @@ function GraphCanvas(props: GraphCanvasProps) {
   const degrees = getNodeDegrees(state);
   const zoomBand = getZoomBand(state);
   const defaultTabStop = nodeIds[0] ?? null;
-  const rightmostId = getRightmostNodeId(nodeIds, state.positions);
   const { center, zoom } = state.camera;
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const previousFocusedIdRef = useRef(state.focusedId);
@@ -160,11 +139,7 @@ function GraphCanvas(props: GraphCanvasProps) {
 
           const position = state.positions[nodeId] ?? { x: 0, y: 0, pinning: 'layout' };
           const degree = degrees[nodeId] ?? { outgoing: 0, incoming: 0 };
-          const labelLayout = getGraphNodeLabelLayout(
-            degree.outgoing,
-            degree.incoming,
-            nodeId === rightmostId,
-          );
+          const labelLayout = getGraphNodeLabelLayout(degree.outgoing, degree.incoming);
           const isTabStop =
             state.focusedId === nodeId || (state.focusedId == null && nodeId === defaultTabStop);
 

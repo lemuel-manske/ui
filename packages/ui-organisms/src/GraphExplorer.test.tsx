@@ -24,6 +24,18 @@ test('second-level relationships load automatically', async ({ render }) => {
   ).toBeVisible();
 });
 
+test('radial layout opens the public Explorer from the center', async ({ render }) => {
+  const graph = await render(<VisualGraph layout="radial" />);
+
+  await selectRoot(graph);
+
+  await expect(canvasOf(graph).getByRole('button', { name: / (domain|page)$/ })).toHaveCount(5);
+
+  await expect(
+    canvasOf(graph).getByRole('button', { name: 'n3wth.com/about/projects page' }),
+  ).toBeVisible();
+});
+
 test('arrow keys move focus between graph nodes', async ({ render, page }) => {
   const graph = await render(<VisualGraph />);
 

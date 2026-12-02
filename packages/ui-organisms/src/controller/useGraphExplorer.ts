@@ -16,8 +16,14 @@ import {
   type GraphLimits,
   type GraphNodeId,
 } from '../domain';
-import type { GraphExplorerAdapter, GraphExplorerMessages } from '../ports';
-import { createCameraController, getGraphHorizontalStep, horizontalLayout } from '../services';
+import type { GraphExplorerAdapter, GraphExplorerMessages, GraphLayoutMode } from '../ports';
+import {
+  clampZoom,
+  createCameraController,
+  getGraphHorizontalStep,
+  horizontalLayout,
+  radialLayout,
+} from '../services';
 
 import type { GraphActions } from './graphActions';
 
@@ -33,6 +39,9 @@ interface UseGraphExplorerOptions {
 
   /** Overrides for bounded disclosure limits. */
   limits?: Partial<GraphLimits>;
+
+  /** Arrangement strategy used for newly revealed nodes. @default 'linear' */
+  layout?: GraphLayoutMode;
 
   /** Measured canvas viewport, used to space graph columns. */
   viewportRef?: RefObject<{ width: number; height: number }>;
@@ -89,8 +98,12 @@ function getViewportSize(viewportRef: UseGraphExplorerOptions['viewportRef']) {
 }
 
 function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerResult {
-  const { adapter, messages, initialQuery = '', viewportRef } = options;
+  const { adapter, messages, initialQuery = '', layout = 'linear', viewportRef } = options;
   const limits = useMemo(() => ({ ...DEFAULT_GRAPH_LIMITS, ...options.limits }), [options.limits]);
+  const layoutEngine = useMemo(
+    () => (layout === 'radial' ? radialLayout : horizontalLayout),
+    [layout],
+  );
   const onStateChange = options.onStateChange;
 
   const [state, setState] = useState(() => createEmptyState(limits));
@@ -232,7 +245,7 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
 
         const beforeLayout = stateRef.current;
         const plan = createExpansionPlan(beforeLayout, nodeId, page);
-        const layout = horizontalLayout({
+        const layoutResult = layoutEngine({
           sourceId: nodeId,
           existingPositions: beforeLayout.positions,
           newNodes: plan.newNodes,
@@ -244,7 +257,7 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
         });
 
         commit(
-          { type: 'EXPANSION_SUCCEEDED', nodeId, requestId, page, layout },
+          { type: 'EXPANSION_SUCCEEDED', nodeId, requestId, page, layout: layoutResult },
           {
             kind: 'expand',
             nodeId,
@@ -254,7 +267,25 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
         );
 
         if (plan.newNodes.length > 0) {
-          camera.fitNodes(Object.keys(stateRef.current.nodes));
+          if (layout === 'radial') {
+            const viewport = getViewportSize(viewportRef);
+            const radius = Object.values(stateRef.current.positions).reduce(
+              (maximum, position) => Math.max(maximum, Math.hypot(position.x, position.y)),
+              0,
+            );
+            const availableRadius = Math.min(viewport.width, viewport.height) / 2 - 96;
+            const nextCamera: CameraState = {
+              center: { x: 0, y: 0 },
+              zoom: clampZoom(Math.min(1, availableRadius / Math.max(radius, 1))),
+            };
+
+            commit(
+              { type: 'CAMERA_CHANGED', camera: nextCamera, reason: 'restore' },
+              { kind: 'camera', camera: nextCamera, reason: 'restore' },
+            );
+          } else {
+            camera.fitNodes(Object.keys(stateRef.current.nodes));
+          }
         }
 
         return page.items.map((item) => item.relatedNode.id);
@@ -282,7 +313,7 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
         }
       }
     },
-    [adapter, camera, commit, viewportRef],
+    [adapter, camera, commit, layout, layoutEngine, viewportRef],
   );
 
   const drainExpansions = useCallback(
@@ -387,9 +418,15 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
         );
 
         const cameraState = stateRef.current.camera;
-        const startCenter = getGraphHorizontalStep(getViewportSize(viewportRef).width) / 2;
+        const startCenter =
+          layout === 'radial'
+            ? { x: 0, y: 0 }
+            : {
+                x: getGraphHorizontalStep(getViewportSize(viewportRef).width) / 2,
+                y: cameraState.center.y,
+              };
         const nextCamera: CameraState = {
-          center: { x: startCenter, y: cameraState.center.y },
+          center: startCenter,
           zoom: cameraState.zoom,
         };
 
@@ -419,7 +456,7 @@ function useGraphExplorer(options: UseGraphExplorerOptions): UseGraphExplorerRes
 
       focusCommand: () => commandRef.current?.querySelector('input')?.focus(),
     }),
-    [abortAllRequests, camera, commit, runSearch, startExpansions, viewportRef],
+    [abortAllRequests, camera, commit, layout, runSearch, startExpansions, viewportRef],
   );
 
   const handle = useMemo<GraphExplorerHandle>(

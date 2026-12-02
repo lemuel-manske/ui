@@ -25,17 +25,13 @@ function getGraphEdgeAccent(index: number): GraphEdgeAccent {
   }
 }
 
-function getGraphNodeLabelLayout(
-  outgoing: number,
-  incoming: number,
-  isRightmost: boolean,
-): GraphNodeLabelLayout {
+function getGraphNodeLabelLayout(outgoing: number, incoming: number): GraphNodeLabelLayout {
   if (outgoing === 0 && incoming === 0) {
     return { placement: 'right', arrangement: 'stacked' };
   }
 
   if (outgoing === 0) {
-    return { placement: isRightmost ? 'left' : 'below', arrangement: 'stacked' };
+    return { placement: 'below', arrangement: 'stacked' };
   }
 
   if (outgoing > 1) {

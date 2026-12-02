@@ -6,7 +6,12 @@ import { getNodeOrder } from '../domain';
 import { useGraphExplorer } from '../controller';
 import type { GraphExplorerHandle } from '../controller';
 import type { GraphChange, GraphExplorerState, GraphLimits } from '../domain';
-import type { GraphExplorerAdapter, GraphExplorerMessages, GraphResultItem } from '../ports';
+import type {
+  GraphExplorerAdapter,
+  GraphExplorerMessages,
+  GraphLayoutMode,
+  GraphResultItem,
+} from '../ports';
 
 import { GraphCanvas } from './GraphCanvas';
 import { toExplorerItem, toExplorerMessages } from './explorer/GraphCommandAdapter';
@@ -43,6 +48,13 @@ interface GraphExplorerProps {
   limits?: Partial<GraphLimits>;
 
   /**
+   * Arrangement used when relationships reveal new nodes.
+   * @remarks Type `GraphLayoutMode`. `'linear'` spans left to right; `'radial'` opens from the center.
+   * @default 'linear'
+   */
+  layout?: GraphLayoutMode;
+
+  /**
    * Notified after every committed state transition.
    * @remarks Type `(state, change) => void`. Aborted requests are never reported.
    * @default undefined
@@ -58,11 +70,12 @@ interface GraphExplorerProps {
 }
 
 function GraphExplorer(props: GraphExplorerProps) {
-  const { adapter, graphRef, initialQuery, limits, messages, onStateChange } = props;
+  const { adapter, graphRef, initialQuery, layout, limits, messages, onStateChange } = props;
   const viewportRef = useRef({ width: 1200, height: 800 });
   const { actions, announcements, commandRef, handle, state } = useGraphExplorer({
     adapter,
     initialQuery,
+    layout,
     limits,
     messages,
     onStateChange,

@@ -8,6 +8,9 @@ import type {
   Rect,
 } from '../domain';
 
+/** Supported graph arrangement strategies. */
+type GraphLayoutMode = 'linear' | 'radial';
+
 /** Input for one deterministic layout pass. */
 interface LayoutInput {
   /** Node whose expansion triggered the layout. */
@@ -41,4 +44,4 @@ type LayoutResult = GraphLayoutResult;
 /** Pure placement policy injected into the controller. */
 type LayoutEngine = (input: LayoutInput) => LayoutResult;
 
-export type { LayoutEngine, LayoutInput, LayoutResult };
+export type { GraphLayoutMode, LayoutEngine, LayoutInput, LayoutResult };

@@ -31,6 +31,7 @@
     "format:fix": "prettier --write .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "preview": "vite --config preview/vite.config.ts",
     "test": "npm --prefix ../.. run build --workspaces --if-present && tsc --project tsconfig.tests.json && playwright test --tsconfig ../../tsconfig.test.json",
     "test:visual": "npm --prefix ../.. run build --workspaces --if-present && playwright test --config visual.config.ts --tsconfig ../../tsconfig.test.json",
     "test:visual:update": "npm run test:visual -- --update-snapshots"

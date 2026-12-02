@@ -13,7 +13,9 @@ const preview: Preview = {
     (Story, context) => (
       <Theme theme={getBrandTheme(context.globals.brand)}>
         <div className="storybook-theme">
-          <Story />
+          <div className="storybook-content">
+            <Story />
+          </div>
         </div>
       </Theme>
     ),
@@ -35,7 +37,7 @@ const preview: Preview = {
   },
 
   parameters: {
-    layout: 'padded',
+    layout: 'fullscreen',
 
     a11y: {
       test: 'error',

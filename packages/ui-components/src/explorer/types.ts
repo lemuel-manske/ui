@@ -1,3 +1,5 @@
+import type { ExplorerSize } from './options';
+
 interface ExplorerItem {
   /** Stable identifier used for active option state and selection callbacks. */
   id: string;
@@ -33,6 +35,24 @@ interface ExplorerMessages {
 }
 
 interface ExplorerProps {
+  /** Pill size. @remarks Type `ExplorerSize`. @default 'medium' */
+  size?: ExplorerSize;
+
+  /** Close action label. @remarks Type `string`. @default undefined */
+  closeLabel?: string;
+
+  /** Shows the close button when a label and close action are supplied. @remarks Type `boolean`. @default false */
+  showCloseButton?: boolean;
+
+  /** Closes the surrounding search surface. @remarks Type `() => void`. @default undefined */
+  onClose?: () => void;
+
+  /** Let the surrounding dialog handle Escape. @remarks Type `boolean`. @default false */
+  dismissOnEscape?: boolean;
+
+  /** Place results in the layout instead of a dropdown. @remarks Type `boolean`. @default false */
+  resultsInFlow?: boolean;
+
   /** Current search query. The component is controlled. */
   query: string;
 

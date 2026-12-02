@@ -1,4 +1,5 @@
 import { Icon } from '../icon';
+import { Button } from '../button';
 import { Input } from '../input';
 import { List } from '../list';
 import { Spinner } from '../spinner';
@@ -97,7 +98,17 @@ function renderResultsContent(messages: ExplorerMessages, explorer: ExplorerResu
 
 /** Persistent, localized search surface composed from shared UI primitives. */
 function Explorer(props: ExplorerProps) {
-  const { query, results = [], messages, loading = false } = props;
+  const {
+    query,
+    results = [],
+    messages,
+    loading = false,
+    size = 'medium',
+    closeLabel,
+    onClose,
+    showCloseButton = false,
+    resultsInFlow = false,
+  } = props;
 
   const {
     activeIndex,
@@ -133,64 +144,79 @@ function Explorer(props: ExplorerProps) {
 
   const isListboxActive = isOpen && !loading && results.length > 0;
   const hasActiveItem = isListboxActive && activeItem != null;
+  const isCloseVisible = showCloseButton && onClose != null && closeLabel != null;
 
   return (
     <div className={styles.explorer}>
-      <div className={styles.inputContainer}>
-        <Icon size="medium">
-          <svg viewBox="0 0 24 24">
-            <circle
-              cx="10.8"
-              cy="10.8"
-              r="6.3"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-            />
-            <path
-              d="m15.5 15.5 4.2 4.2"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-            />
-          </svg>
-        </Icon>
-
-        <Input
-          type="search"
-          role="combobox"
-          aria-label={messages.searchLabel}
-          aria-autocomplete="list"
-          aria-expanded={isOpen}
-          aria-controls={isListboxActive ? listboxId : undefined}
-          aria-activedescendant={hasActiveItem ? `${listboxId}-option-${activeIndex}` : undefined}
-          value={query}
-          placeholder={messages.searchPlaceholder}
-          onChange={(event) => handleQueryChange(event.currentTarget.value)}
-          onKeyDown={handleKeyDown}
-        />
-
-        {query.length > 0 && (
-          <Icon
-            size="medium"
-            label={messages.clearSearchLabel}
-            onClick={() => handleQueryChange('')}
-          >
-            <svg viewBox="0 0 20 20">
-              <path
-                d="m5 5 10 10M15 5 5 15"
+      <div className={styles.search}>
+        <div className={`${styles.inputContainer} ${styles[size]}`}>
+          <Icon size={size}>
+            <svg viewBox="0 0 24 24">
+              <circle
+                cx="10.8"
+                cy="10.8"
+                r="6.3"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.6"
+                strokeWidth="1.7"
+              />
+              <path
+                d="m15.5 15.5 4.2 4.2"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
                 strokeLinecap="round"
               />
             </svg>
           </Icon>
+
+          <Input
+            type="search"
+            role="combobox"
+            aria-label={messages.searchLabel}
+            aria-autocomplete="list"
+            aria-expanded={isOpen}
+            aria-controls={isListboxActive ? listboxId : undefined}
+            aria-activedescendant={hasActiveItem ? `${listboxId}-option-${activeIndex}` : undefined}
+            value={query}
+            placeholder={messages.searchPlaceholder}
+            onChange={(event) => handleQueryChange(event.currentTarget.value)}
+            onKeyDown={handleKeyDown}
+          />
+
+          {query.length > 0 && (
+            <Icon
+              size="medium"
+              label={messages.clearSearchLabel}
+              onClick={() => handleQueryChange('')}
+            >
+              <svg viewBox="0 0 20 20">
+                <path
+                  d="m5 5 10 10M15 5 5 15"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </Icon>
+          )}
+
+          {isCloseVisible && (
+            <div className={styles.close}>
+              <Button size={size} variant="tertiary" onClick={onClose}>
+                <Button.Label>{closeLabel}</Button.Label>
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {isOpen && (
+          <div className={`${styles.popover} ${resultsInFlow ? styles.inFlow : ''}`}>
+            {resultContent}
+          </div>
         )}
       </div>
-
-      {isOpen && <div className={styles.popover}>{resultContent}</div>}
     </div>
   );
 }

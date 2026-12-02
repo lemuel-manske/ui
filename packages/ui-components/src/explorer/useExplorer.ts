@@ -10,7 +10,12 @@ function useExplorer({
   onQueryChange,
   onSelect,
   loading = false,
-}: Pick<ExplorerProps, 'query' | 'results' | 'onQueryChange' | 'onSelect' | 'loading'>) {
+  dismissOnEscape = false,
+  onClose,
+}: Pick<
+  ExplorerProps,
+  'query' | 'results' | 'onQueryChange' | 'onSelect' | 'loading' | 'dismissOnEscape' | 'onClose'
+>) {
   const listboxId = useId();
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -42,7 +47,14 @@ function useExplorer({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Escape' && isOpen) {
+    if (event.key === 'Escape' && dismissOnEscape && onClose != null) {
+      event.preventDefault();
+      onClose();
+
+      return;
+    }
+
+    if (event.key === 'Escape' && isOpen && !dismissOnEscape) {
       event.preventDefault();
       setDismissed(true);
       setActiveIndex(0);

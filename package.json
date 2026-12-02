@@ -38,6 +38,7 @@
     "lint:fix": "npm run lint:fix --workspaces && eslint . --fix",
     "precommit": "lint-staged",
     "prepare": "husky",
+    "preview:atlas": "npm run preview --workspace @lemuel-manske/organisms",
     "release": "semantic-release",
     "storybook": "npm run storybook --workspace @lemuel-manske/components",
     "test": "npm run test --workspaces --if-present",

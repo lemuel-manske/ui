@@ -1,0 +1,41 @@
+{
+  "name": "@lemuel-manske/services",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Application services for @lemuel-manske projects.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lemuel-manske/ui.git",
+    "directory": "packages/ui-services"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/services.js"
+    }
+  },
+  "scripts": {
+    "build": "vite build && tsc --emitDeclarationOnly",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@lemuel-manske/config-eslint": "file:../config-eslint",
+    "@lemuel-manske/config-prettier": "file:../config-prettier",
+    "@lemuel-manske/config-typescript": "file:../config-typescript",
+    "@lemuel-manske/config-vite": "file:../config-vite",
+    "eslint": "10.14.0",
+    "prettier": "3.6.0",
+    "typescript": "5.9.3",
+    "vite": "7.1.0"
+  }
+}
